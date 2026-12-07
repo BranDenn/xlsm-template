@@ -1,13 +1,18 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Evaluates text, numeric, and date criteria used by array filters.
+' ==============================================================================
+
 Option Explicit
 
-
-
 ' ==============================================================================
-' HELPER FUNCTION: Parses operators and evaluates values dynamically
-'                  Supports literal overrides: "==" for matching an actual "=" sign
-' ==============================================================================
+' DESCRIPTION: Compares a value with a criterion and optional comparison operator.
+' INPUTS:      cellValue (Variant) - Value to evaluate.
+'              criteriaStr (String) - Criterion, optionally prefixed by an operator.
+' RETURNS:     Boolean - True when the value satisfies the criterion.
+'==============================================================================
 Private Function EvaluateCriteria(ByVal cellValue As Variant, ByVal criteriaStr As String) As Boolean
     criteriaStr = Trim(criteriaStr)
     

@@ -1,3 +1,8 @@
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Times operations and records metric results in the configured database.
+' ==============================================================================
+
 Option Explicit
 
 ' Private Encapsulation Fields
@@ -9,40 +14,55 @@ Private m_TimeTaken As Double
 
 ' API Declaration to prevent the Midnight Timer bug (High-precision timing)
 #If VBA7 Then
+' ==============================================================================
+' DESCRIPTION: Declares the Windows API timer function for VBA7 environments.
+' INPUTS:      None.
+' RETURNS:     Long - Current Windows tick count.
+'==============================================================================
     Private Declare PtrSafe Function GetTickCount Lib "kernel32" () As Long
 #Else
+' ==============================================================================
+' DESCRIPTION: Declares the Windows API timer function for legacy VBA environments.
+' INPUTS:      None.
+' RETURNS:     Long - Current Windows tick count.
+'==============================================================================
     Private Declare Function GetTickCount Lib "kernel32" () As Long
 #End If
 
 ' ==============================================================================
-' METHOD: Init
-' ==============================================================================
+' DESCRIPTION: Initializes the metric type and starts its timer.
+' INPUTS:      MetricType_ (String) - Metric category to record.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Init(ByVal MetricType_ As String)
     m_StartTime = GetTickCount()
     m_MetricType = MetricType_
 End Sub
 
 ' ==============================================================================
-' PROPERTY: TimeTaken (Read-Only)
-' DESCRIPTION: Explicitly gets the final static time recorded during the log event.
-' ==============================================================================
+' DESCRIPTION: Returns the elapsed time recorded for the metric.
+' INPUTS:      None.
+' RETURNS:     Double - Elapsed time in seconds.
+'==============================================================================
 Public Property Get TimeTaken() As Double
     TimeTaken = m_TimeTaken
 End Property
 
 ' ==============================================================================
-' PUBLIC ACTION: Success
-' DESCRIPTION: Closes the timer and records a successful operation.
-' ==============================================================================
+' DESCRIPTION: Records a successful operation and its optional message.
+' INPUTS:      CustomMessage (String, Optional) - Additional metric message.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Success(Optional ByVal CustomMessage As String = "")
     ' Write to database as TRUE
     Call SaveToDatabase(True, CustomMessage)
 End Sub
 
 ' ==============================================================================
-' PUBLIC ACTION: Error
-' DESCRIPTION: Closes the timer and records a failed operation.
-' ==============================================================================
+' DESCRIPTION: Records a failed operation and its error message.
+' INPUTS:      ErrorMessage (String) - Description of the failure.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Error(ByVal ErrorMessage As String)
     ' Build a clean combined string for the message column
     Dim FullMessage As String
@@ -53,9 +73,11 @@ Public Sub Error(ByVal ErrorMessage As String)
 End Sub
 
 ' ==============================================================================
-' PRIVATE HELPER: SaveToDatabase
-' DESCRIPTION: Shared database engine routine. Only visible inside this class.
-' ==============================================================================
+' DESCRIPTION: Saves the metric details and result to the configured database.
+' INPUTS:      IsSuccessful (Boolean) - Whether the operation succeeded.
+'              FinalMessage (String) - Message to store with the metric.
+' RETURNS:     None.
+'==============================================================================
 Private Sub SaveToDatabase(ByVal IsSuccessful As Boolean, ByVal FinalMessage As String)
     On Error GoTo ErrorHandler
     

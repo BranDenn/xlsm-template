@@ -1,3 +1,8 @@
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Stores, displays, and re-raises captured VBA error details.
+' ==============================================================================
+
 Option Explicit
 
 ' Internal storage for the error details
@@ -6,9 +11,10 @@ Private m_Description As String
 Private m_Source As String
 
 ' ==============================================================================
-' METHOD: Snap
-' DESCRIPTION: Instantly captures the current global Err object properties.
-' ==============================================================================
+' DESCRIPTION: Captures the current global Err object properties.
+' INPUTS:      None.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Snapshot()
     m_Number = Err.Number
     m_Description = Err.Description
@@ -22,9 +28,10 @@ Public Sub Snapshot()
 End Sub
 
 ' ==============================================================================
-' METHOD: Popup
-' DESCRIPTION: Displays the saved error details in a standardized format.
-' ==============================================================================
+' DESCRIPTION: Displays the stored error details in a message box.
+' INPUTS:      Title (String, Optional) - Context shown in the message box title.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Popup(Optional ByVal Title As String = "")
     Dim Msg As String
     Msg = "Error Code: " & m_Number & vbNewLine & _
@@ -38,24 +45,37 @@ Public Sub Popup(Optional ByVal Title As String = "")
 End Sub
 
 ' ==============================================================================
-' METHOD: ReRaise
-' DESCRIPTION: Reconstructs the saved error back into the global Err system.
-' ==============================================================================
+' DESCRIPTION: Raises the stored error details in the global Err system.
+' INPUTS:      None.
+' RETURNS:     None.
+'==============================================================================
 Public Sub ReRaise()
     Err.Raise m_Number, m_Source, m_Description
 End Sub
 
 ' ==============================================================================
-' READ-ONLY PROPERTIES: Allow external code to read the saved data safely
-' ==============================================================================
+' DESCRIPTION: Returns the captured error number.
+' INPUTS:      None.
+' RETURNS:     Long - Captured VBA error number.
+'==============================================================================
 Public Property Get Number() As Long
     Number = m_Number
 End Property
 
+' ==============================================================================
+' DESCRIPTION: Returns the captured error description.
+' INPUTS:      None.
+' RETURNS:     String - Captured VBA error description.
+'==============================================================================
 Public Property Get Description() As String
     Description = m_Description
 End Property
 
+' ==============================================================================
+' DESCRIPTION: Returns the captured error source.
+' INPUTS:      None.
+' RETURNS:     String - Captured VBA error source.
+'==============================================================================
 Public Property Get Source() As String
     Source = m_Source
 End Property

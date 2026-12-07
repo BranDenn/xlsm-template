@@ -1,36 +1,28 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Compares, validates, and extracts worksheet ranges.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Evaluates if two range objects reference the exact same spreadsheet cells.
-' INPUTS:      R1 (Range), R2 (Range) - Ranges to compare.
-' RETURNS:     True if identical coordinates and worksheet, False otherwise.
-' ==============================================================================
+' DESCRIPTION: Checks whether two ranges refer to the same worksheet cells.
+' INPUTS:      R1 (Range) - First range to compare.
+'              R2 (Range) - Second range to compare.
+' RETURNS:     Boolean - True when both ranges have the same external address.
+'==============================================================================
 Public Function SameRange(ByVal R1 As Range, ByVal R2 As Range) As Boolean
     ' External:=True captures the Workbook and Worksheet name for absolute accuracy
     SameRange = (R1.Address(External:=True) = R2.Address(External:=True))
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Safe validator to check if an address string is a real, valid range.
-' INPUTS:      WS (Worksheet) - Context sheet.
-'              Address (String) - Coordinate string to test.
-' RETURNS:     True if valid range syntax, False if invalid.
-' ==============================================================================
-Public Function IsRange(ByVal WS As Worksheet, ByVal Address As String) As Boolean
-    On Error Resume Next
-    Dim R As Range
-    Set R = WS.Range(Address)
-    IsRange = Not R Is Nothing
-    On Error GoTo 0 ' Reset error handler
-End Function
-
-' ==============================================================================
-' DESCRIPTION: Dynamically expands a starting single cell out to its data boundary.
-' INPUTS:      FirstCell (Range) - The top-left starting cell.
-' RETURNS:     Expanded Range object encompassing all found data.
-' ==============================================================================
+' DESCRIPTION: Expands a starting cell to the detected data boundary.
+' INPUTS:      FirstCell (Range) - Top-left cell from which to find data.
+' RETURNS:     Range - Range spanning from the starting cell to the last cell.
+'==============================================================================
 Public Function GetDataRange(ByVal FirstCell As Range) As Range
     ' Ensure only the first cell is selected
     Set FirstCell = FirstCell.Cells(1, 1)
@@ -47,11 +39,11 @@ Public Function GetDataRange(ByVal FirstCell As Range) As Range
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Extracts the header row(s) from a given data range.
-' INPUTS:      DataRange - The full continuous range containing the dataset.
-'              RowAmount - Optional. The number of rows that make up the header. Default is 1.
-' RETURNS:     Range - A range object containing only the header row(s).
-' ==============================================================================
+' DESCRIPTION: Returns the leading rows of a range as its header.
+' INPUTS:      DataRange (Range) - Full range containing the dataset.
+'              RowAmount (Long, Optional) - Header row count; defaults to 1.
+' RETURNS:     Range - The leading rows selected as the header.
+'==============================================================================
 Public Function GetHeaderRange(ByVal DataRange As Range, Optional ByVal RowAmount As Long = 1) As Range
     ' Check if the input range is valid
     If DataRange Is Nothing Then Exit Function
@@ -65,11 +57,11 @@ Public Function GetHeaderRange(ByVal DataRange As Range, Optional ByVal RowAmoun
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Extracts the data body rows from a range by skipping the headers.
-' INPUTS:      DataRange - The full continuous range containing the dataset.
-'              SkipRowAmount - Optional. The number of header rows to bypass. Default is 1.
-' RETURNS:     Range - A range object containing only the body data rows.
-' ==============================================================================
+' DESCRIPTION: Returns the body rows after skipping leading header rows.
+' INPUTS:      DataRange (Range) - Full range containing the dataset.
+'              SkipRowAmount (Long, Optional) - Number of rows to skip; defaults to 1.
+' RETURNS:     Range - Remaining body rows, or Nothing when none remain.
+'==============================================================================
 Public Function GetBodyRange(ByVal DataRange As Range, Optional ByVal SkipRowAmount As Long = 1) As Range
     Dim totalRows As Long
     Dim BodyRows As Long
@@ -91,10 +83,10 @@ Public Function GetBodyRange(ByVal DataRange As Range, Optional ByVal SkipRowAmo
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Finds the last cell by determining the maximum row and column index bound by dynamic text/data rows.
-' INPUTS:      FirstCell (Range) - The starting cell boundary.
-' RETURNS:     A single-cell Range object acting as the bottom-right anchor.
-' ==============================================================================
+' DESCRIPTION: Finds the bottom-right data cell relative to a starting cell.
+' INPUTS:      FirstCell (Range) - Starting cell defining the search area.
+' RETURNS:     Range - Bottom-right cell used as the data boundary.
+'==============================================================================
 Public Function GetLastCell(ByVal FirstCell As Range) As Range
     ' Ensure only the first cell is selected
     Set FirstCell = FirstCell.Cells(1, 1)

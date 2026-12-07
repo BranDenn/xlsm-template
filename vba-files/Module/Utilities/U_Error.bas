@@ -1,12 +1,17 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Displays standardized error messages and raises application errors.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Displays a standardized error message dialogue box to the user.
-'              Caches the global Err object instantly to prevent loss of context.
-' INPUTS:      Title (String, Optional) - Custom popup banner text. Defaults to "Error".
-' ==============================================================================
+' DESCRIPTION: Displays the current VBA error details in a message box.
+' INPUTS:      Title (String, Optional) - Message box title; defaults to "Error".
+' RETURNS:     None.
+'==============================================================================
 Public Sub Popup(Optional ByVal Title As String = "Error")
     ' Cache volatile error object attributes immediately before they reset in memory
     Dim ErrNum As Long:        ErrNum = Err.Number
@@ -30,11 +35,12 @@ Public Sub Popup(Optional ByVal Title As String = "Error")
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Programmatically forces a runtime macro crash using custom messages.
-' INPUTS:      Description (String)           - Custom problem explanation.
-'              Source      (String, Optional)  - Subroutine name where crash happened.
-'              CustomNum   (Long, Optional)    - Explicit error code flag modifier.
-' ==============================================================================
+' DESCRIPTION: Raises a VBA error with the supplied details.
+' INPUTS:      Description (String) - Error description.
+'              Source (String, Optional) - Error source; defaults to "VBA_Macro".
+'              ErrorNum (Long, Optional) - Error number; defaults to 513.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Throw(ByVal Description As String, Optional ByVal Source As String = "VBA_Macro", Optional ByVal ErrorNum As Long = 513)
     ' Clear prior background garbage and throw a fresh application trap
     Err.Clear

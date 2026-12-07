@@ -1,7 +1,17 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Array validation, search, transformation, and filtering helpers.
+' ==============================================================================
+
 Option Explicit
 
+' ==============================================================================
+' DESCRIPTION: Checks whether a Variant contains an initialized array.
+' INPUTS:      arr (Variant) - Value to inspect.
+' RETURNS:     Boolean - True when the array has valid bounds; otherwise False.
+'==============================================================================
 Public Function IsAllocated(arr As Variant) As Boolean
     ' Verifies it's an array and has been initialized with dimensions
     If Not IsArray(arr) Then Exit Function
@@ -11,6 +21,12 @@ Public Function IsAllocated(arr As Variant) As Boolean
     On Error GoTo 0
 End Function
 
+' ==============================================================================
+' DESCRIPTION: Tests whether every array element equals the target value.
+' INPUTS:      arr (Variant) - Array of values to inspect.
+'              target (Variant) - Value each element must match.
+' RETURNS:     Boolean - True when all elements match; otherwise False.
+'==============================================================================
 Function Every(arr As Variant, target As Variant) As Boolean
     Dim Item As Variant
     Every = True ' Assume True until proven otherwise
@@ -24,10 +40,22 @@ Function Every(arr As Variant, target As Variant) As Boolean
     Next Item
 End Function
 
+' ==============================================================================
+' DESCRIPTION: Checks whether an array contains the target value.
+' INPUTS:      arr (Variant) - Array of values to search.
+'              target (Variant) - Value to find.
+' RETURNS:     Boolean - True when the target is present; otherwise False.
+'==============================================================================
 Function Includes(arr As Variant, target As Variant) As Boolean
     Includes = FindIndex(arr, target) <> -1
 End Function
 
+' ==============================================================================
+' DESCRIPTION: Finds the index of the first matching array element.
+' INPUTS:      arr (Variant) - Array of values to search.
+'              target (Variant) - Value to find.
+' RETURNS:     Long - Index of the first match, or -1 when no match is found.
+'==============================================================================
 Function FindIndex(arr As Variant, target As Variant) As Long
     Dim i As Long
     
@@ -43,6 +71,11 @@ Function FindIndex(arr As Variant, target As Variant) As Long
     Next i
 End Function
 
+' ==============================================================================
+' DESCRIPTION: Returns the distinct values from an array.
+' INPUTS:      arr (Variant) - Array of values to deduplicate.
+' RETURNS:     Variant - Array containing the first occurrence of each value.
+'==============================================================================
 Public Function Unique(arr As Variant) As Variant
     If Not IsAllocated(arr) Then
         Unique = Array()
@@ -59,6 +92,28 @@ Public Function Unique(arr As Variant) As Variant
     Unique = dict.Keys
 End Function
 
+' ==============================================================================
+' DESCRIPTION: Compares two values, optionally ignoring case for strings.
+' INPUTS:      item (Variant) - First value to compare.
+'              target (Variant) - Second value to compare.
+'              IgnoreCase (Boolean) - Whether string comparisons ignore case.
+' RETURNS:     Boolean - True when the values match.
+'==============================================================================
+Private Function ItemsMatch(ByVal item As Variant, ByVal target As Variant, ByVal IgnoreCase As Boolean) As Boolean
+    If IgnoreCase And VarType(item) = vbString And VarType(target) = vbString Then
+        ItemsMatch = (StrComp(item, target, vbTextCompare) = 0)
+    Else
+        ItemsMatch = (item = target)
+    End If
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Returns array values that do not match a specified target.
+' INPUTS:      arr (Variant) - Array of values to filter.
+'              target (Variant) - Value to exclude.
+'              IgnoreCase (Boolean, Optional) - Whether string comparisons ignore case.
+' RETURNS:     Variant - Array of values that did not match the target.
+'==============================================================================
 Public Function Filtered(arr As Variant, target As Variant, Optional IgnoreCase As Boolean = False) As Variant
     If Not IsAllocated(arr) Then
         Filtered = Array()
@@ -88,12 +143,11 @@ End Function
 
 
 ' ==============================================================================
-' DESCRIPTION: Flattens a 2D array of columns and rows into a 1D array by
-'              merging vertically stacked elements using a delimiter.
-' INPUTS:      TwoDArray - The 2D array (typically header values) to flatten.
-'              Delimiter - Optional. The string separator between merged rows. Default is " ".
-' RETURNS:     Variant - A 1D array of combined string elements for each column.
-' ==============================================================================
+' DESCRIPTION: Flattens a 2D array by joining non-empty values in each column.
+' INPUTS:      TwoDArray (Variant) - Two-dimensional array to flatten.
+'              Delimiter (String, Optional) - Separator between joined values.
+' RETURNS:     Variant() - One combined string per input column.
+'==============================================================================
 Public Function Flatten2D(ByVal TwoDArray As Variant, Optional ByVal Delimiter As String = " ") As Variant()
     Dim ResultArray() As Variant
     Dim totalRows As Long
@@ -142,19 +196,13 @@ Public Function Flatten2D(ByVal TwoDArray As Variant, Optional ByVal Delimiter A
     Flatten2D = ResultArray
 End Function
 
-    ' ==============================================================================
-    ' DESCRIPTION: Filters a 2D array by rows based on multi-column criteria defined
-    '              in a Dictionary, matching against lists of acceptable values/operators.
-    '              Supports: =, >, <, >=, <=, <>, !=
-    ' INPUTS:      SourceArray    - The 2D array to be filtered (includes headers).
-    '              Filters        - Scripting.Dictionary mapping 1-based column indices
-    '                               to a 1D Array of values/operators to keep.
-    '              SkipRowsCount  - Optional. Number of top rows to skip/preserve as
-    '                               headers. Default is 0.
-    ' RETURNS:     Variant        - A 2D array containing the preserved headers and only
-    '                               the data rows that met all filter criteria. Returns
-    '                               Empty if no data matches are found.
-    ' ==============================================================================
+' ==============================================================================
+' DESCRIPTION: Filters a 2D array by row using criteria for selected columns.
+' INPUTS:      SourceArray (Variant) - Two-dimensional source data.
+'              Filters (Dictionary) - Column-index keys and accepted value/operator criteria.
+'              SkipRowsCount (Long, Optional) - Number of leading rows to preserve.
+' RETURNS:     Variant - Filtered 2D array, or Empty when no data rows match.
+'==============================================================================
     Public Function Filter2D(ByVal SourceArray As Variant, ByVal Filters As Scripting.Dictionary, Optional ByVal SkipRowsCount As Long = 0) As Variant
         ' Return Empty immediately if input is not an array or dictionary is empty
         If Not IsArray(SourceArray) Then Exit Function

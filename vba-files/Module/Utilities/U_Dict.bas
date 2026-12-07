@@ -1,12 +1,17 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Converts dictionaries and table data to dictionary or JSON forms.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Turns a dictionary into a JSON String.
-' INPUTS:      Dictionary - VBA Dictionary of data.
-' RETURNS:     String - A string version of the dictionary.
-' ==============================================================================
+' DESCRIPTION: Serializes a dictionary as a JSON object string.
+' INPUTS:      Dict (Dictionary) - Dictionary containing the values to serialize.
+' RETURNS:     String - JSON representation of the dictionary.
+'==============================================================================
 Function DictToJson(ByVal Dict As Dictionary) As String
     Dim Key As Variant, result As String, Val As String, Item As Variant
     result = "{"
@@ -38,11 +43,11 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Converts a two-column ListObject (Excel Table) into a Dictionary.
-' INPUTS:      Tbl - The ListObject table to read from.
-'              KeyColNameOrIndex - The name (String) or index (Long) of the Key column.
-'              ValueColNameOrIndex - The name (String) or index (Long) of the Value column.
-' RETURNS:     Dictionary - A Dictionary populated with Key-Value pairs from the table.
-' ==============================================================================
+' INPUTS:      Tbl (ListObject) - Table to read.
+'              KeyColNameOrIndex (Variant) - Key column name or index.
+'              ValueColNameOrIndex (Variant) - Value column name or index.
+' RETURNS:     Dictionary - Key-value pairs read from the table.
+'==============================================================================
 Public Function TableToDictionary(ByVal Tbl As ListObject, _
                                   ByVal KeyColNameOrIndex As Variant, _
                                   ByVal ValueColNameOrIndex As Variant) As Dictionary

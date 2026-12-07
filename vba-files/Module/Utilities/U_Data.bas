@@ -1,19 +1,29 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Reads data from workbooks and writes arrays to worksheet ranges.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Extracts data array from an external workbook without screen flicker.
+' DESCRIPTION: Reads worksheet values from an external workbook.
 ' INPUTS:      FilePath (String) - Path of the workbook to open.
-'              FirstAddress (String) - Top-left cell coordinate (e.g., "A1").
-' RETURNS:     2D Variant Array containing the worksheet values.
-' ==============================================================================
+'              FirstAddress (String) - Top-left cell address of the data.
+'              SheetName (String, Optional) - Worksheet name; blank uses the active sheet.
+' RETURNS:     Variant - Two-dimensional array containing the worksheet values.
+'==============================================================================
 Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAddress As String, Optional ByVal SheetName As String = "") As Variant
     Dim WB As Workbook
     Set WB = Workbooks.Open(FileName:=FilePath, ReadOnly:=True, CorruptLoad:=xlRepairFile) ' Opened as ReadOnly for safety
     
     Dim TargetSheet As Worksheet
-    Set TargetSheet = Iif(SheetName = "", WB.ActiveSheet, WB.Sheets(SheetName))
+    If SheetName = "" Then
+        Set TargetSheet = WB.ActiveSheet
+    Else
+        Set TargetSheet = WB.Sheets(SheetName)
+    End If
 
     ' Unfilter rows if filter is currently turned on
     If TargetSheet.AutoFilterMode Then TargetSheet.AutoFilter.ShowAllData
@@ -33,11 +43,11 @@ Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAd
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Inserts data array into sheet from a start range.
-' INPUTS:      Data (Variant) - 2D array to insert into sheet.
-'              FirstCell (Range) - The top-left starting cell.
-' RETURNS:     Range that data is inserted into.
-' ==============================================================================
+' DESCRIPTION: Writes a two-dimensional array starting at a worksheet cell.
+' INPUTS:      Data (Variant) - Two-dimensional array to write.
+'              FirstCell (Range) - Top-left destination cell.
+' RETURNS:     Range - Destination range populated by the array.
+'==============================================================================
 Public Function InsertDataRange(ByVal Data As Variant, ByVal FirstCell As Range) As Range
     ' Ensure only the first cell is selected
     Set FirstCell = FirstCell.Cells(1, 1)

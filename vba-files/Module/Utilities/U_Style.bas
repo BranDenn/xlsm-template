@@ -1,13 +1,19 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Applies border and header formatting to worksheet ranges.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Applies a continuous line border to a single specified side of a range.
-' INPUTS:      DataRange  (Range)          - The targeted spreadsheet cells.
-'              BorderSide (XlBordersIndex)  - The side index (e.g., xlEdgeTop, xlEdgeBottom).
-'              Weight     (XlBorderWeight)  - Optional border thickness. Defaults to xlThin.
-' ==============================================================================
+' DESCRIPTION: Applies a continuous border to one side of a range.
+' INPUTS:      DataRange (Range) - Target cells.
+'              BorderSide (XlBordersIndex) - Border side to format.
+'              Weight (XlBorderWeight, Optional) - Border thickness; defaults to xlThin.
+' RETURNS:     None.
+'==============================================================================
 Public Sub BorderOne(ByVal DataRange As Range, ByVal BorderSide As XlBordersIndex, Optional ByVal Weight As XlBorderWeight = xlThin)
     With DataRange.Borders(BorderSide)
         .LineStyle = xlContinuous
@@ -18,12 +24,13 @@ Public Sub BorderOne(ByVal DataRange As Range, ByVal BorderSide As XlBordersInde
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Draws inside gridlines and/or outside perimeter boundaries around a range.
-' INPUTS:      DataRange (Range)          - Target cells to outline.
-'              Weight    (XlBorderWeight) - Border line weight. Defaults to xlThin.
-'              Inside    (Boolean)        - Toggles interior gridlines. Defaults to True.
-'              Outside   (Boolean)        - Toggles outer frame lines. Defaults to True.
-' ==============================================================================
+' DESCRIPTION: Applies interior gridlines and/or an outer border to a range.
+' INPUTS:      DataRange (Range) - Target cells.
+'              Weight (XlBorderWeight, Optional) - Border thickness; defaults to xlThin.
+'              Inside (Boolean, Optional) - Whether to draw interior borders.
+'              Outside (Boolean, Optional) - Whether to draw perimeter borders.
+' RETURNS:     None.
+'==============================================================================
 Public Sub CreateBorders(ByVal DataRange As Range, Optional ByVal Weight As XlBorderWeight = xlThin, Optional ByVal Inside As Boolean = True, Optional ByVal Outside As Boolean = True)
     ' Clear diagonal lines to ensure clean visual results
     DataRange.Borders(xlDiagonalDown).LineStyle = xlNone
@@ -56,11 +63,11 @@ Public Sub CreateBorders(ByVal DataRange As Range, Optional ByVal Weight As XlBo
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Formats the top row of a range as a bold header with a distinct bottom rule.
-'              Optionally cleans header strings, applies AutoFilters, and purges blank columns.
-' INPUTS:      r      (Range)   - The entire table data structure.
-'              Filter (Boolean) - Toggles application of an active AutoFilter. Defaults to True.
-' ==============================================================================
+' DESCRIPTION: Formats the first row as a header and optionally applies filters.
+' INPUTS:      R (Range) - Dataset range whose first row is the header.
+'              Filter (Boolean, Optional) - Whether to apply AutoFilter; defaults to True.
+' RETURNS:     None.
+'==============================================================================
 Public Sub CreateHeader(ByVal R As Range, Optional ByVal Filter As Boolean = True)
     Dim HeaderRow As Range
     Set HeaderRow = R.Rows(1) ' Targets the very first row of the provided dataset range

@@ -18,14 +18,18 @@ macros.
 
 ## VBA source
 
-- `Module/` contains the standard module placeholders: `Main`, `Error`, `Note`,
-  `Sheet`, `Style`, `Settings`, and `Utils`.
-- `Class/` contains the class module placeholders `ErrorObj` and `MetricObj`.
+- `Module/Utilities/` contains shared array, data, dictionary, error, file,
+  filter, range, sheet, style, table, and time helpers.
+- `Module/Worksheets/` contains worksheet-specific modules such as `Main` and
+  `Settings`.
+- `Class/` contains the `ErrorObj` and `MetricObj` class modules.
 - `Form/` is reserved for UserForms (`.frm` and associated `.frx` files).
 - `Document/` is reserved for workbook and worksheet code-behind.
 
-The module and class files are intentionally empty. No macros are implemented
-yet; add procedures to the relevant modules as the project develops.
+The VBA source includes implemented utility and worksheet procedures. Folder
+details, author headers, and procedure-comment conventions are documented in
+[`vba-files/README.md`](./vba-files/README.md). Contributor guidance is in
+[`AGENTS.md`](./AGENTS.md).
 
 ## Workbook usage
 

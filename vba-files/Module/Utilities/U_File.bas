@@ -1,12 +1,17 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Retrieves file objects and searches directories for recent files.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
 ' DESCRIPTION: Retrieves a File object using the FileSystemObject.
 ' INPUTS:      FilePath (String) - The full path to the target file.
-' RETURNS:     Scripting.File object.
-' ==============================================================================
+' RETURNS:     File - FileSystemObject file object for the specified path.
+'==============================================================================
 Public Function GetFile(FilePath As String) As File
     Dim FSO As New FileSystemObject
     Set GetFile = FSO.GetFile(FilePath)
@@ -14,10 +19,10 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Finds the path of the newest modified file in a directory.
-' INPUTS:      DirPath (String) - Path to scan.
-'              FindString (String, Optional) - Wildcard pattern (e.g., "*.xlsx").
-' RETURNS:     Full file path string, or blank string if no files found.
-' ==============================================================================
+' INPUTS:      DirPath (String) - Directory path to scan.
+'              FindString (String, Optional) - File pattern; defaults to "*.*".
+' RETURNS:     String - Full path of the newest matching file, or blank if none.
+'==============================================================================
 Public Function GetLatestFileInDirectory(ByVal DirPath As String, Optional ByVal FindString As String) As String
     Dim FileName As String, LatestFile As String
     Dim LatestDate As Date, FileDate As Date

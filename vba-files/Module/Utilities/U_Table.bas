@@ -1,12 +1,18 @@
 'namespace=Modules\Utilities
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Resizes, clears, and converts Excel tables.
+' ==============================================================================
+
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Resizes an Excel ListObject Table to a specific data row count.
-' INPUTS:      myTable (ListObject) - Target table.
-'              targetRows (Long) - Desired total number of data rows.
-' ==============================================================================
+' DESCRIPTION: Resizes an Excel table, using a row-add workaround for zero or one.
+' INPUTS:      myTable (ListObject) - Table to resize.
+'              targetRows (Long) - Requested number of data rows.
+' RETURNS:     None.
+'==============================================================================
 Public Sub ResizeTableRows(ByVal myTable As ListObject, ByVal targetRows As Long)
     ' Guard clause to prevent object runtime crash
     If myTable Is Nothing Then Error.Throw "ResizeTableRows: Table reference object does not exist."
@@ -18,25 +24,27 @@ Public Sub ResizeTableRows(ByVal myTable As ListObject, ByVal targetRows As Long
     
         myTable.Resize newRange
     Else
+        ' Adding a ListRow forces Excel to materialize the table body when resizing from zero fails.
         myTable.ListRows.Add
     End If
 End Sub
 
 ' ==============================================================================
 ' DESCRIPTION: Clears a ListObject table.
-' INPUTS:      Table - The table / ListObject.
-' ==============================================================================
+' INPUTS:      Table (ListObject) - Table whose data rows to delete.
+' RETURNS:     None.
+'==============================================================================
 Public Sub ClearTable(ByVal Table As ListObject)
     If Table.ListRows.Count > 0 Then Table.DataBodyRange.Delete
 End Sub
 
 ' ==============================================================================
 ' DESCRIPTION: Converts a two-column ListObject (Excel Table) into a Dictionary.
-' INPUTS:      Tbl - The ListObject table to read from.
-'              KeyColNameOrIndex - The name (String) or index (Long) of the Key column.
-'              ValueColNameOrIndex - The name (String) or index (Long) of the Value column.
-' RETURNS:     Dictionary - A Dictionary populated with Key-Value pairs from the table.
-' ==============================================================================
+' INPUTS:      Tbl (ListObject) - Table to read.
+'              KeyColNameOrIndex (Variant) - Key column name or index.
+'              ValueColNameOrIndex (Variant) - Value column name or index.
+' RETURNS:     Dictionary - Key-value pairs read from the table.
+'==============================================================================
 Public Function TableToDictionary(ByVal Tbl As ListObject, _
                                     ByVal KeyColNameOrIndex As Variant, _
                                     ByVal ValueColNameOrIndex As Variant) As Dictionary

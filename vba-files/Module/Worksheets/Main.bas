@@ -1,25 +1,40 @@
 'namespace=Modules\Worksheets
 
+' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
+' DESCRIPTION: Provides the Main worksheet accessor and primary macro workflow.
+' ==============================================================================
+
 Option Explicit
 
-' ####################
+' ====================
 ' Worksheet accessor function
-' ####################
+' ====================
 
+' ==============================================================================
+' DESCRIPTION: Returns the Main worksheet.
+' INPUTS:      None.
+' RETURNS:     Worksheet - Main worksheet.
+'==============================================================================
 Public Function WS() As Worksheet: Set WS = U_Sheet.GetSheet("Main"): End Function
 
-' ####################
+' ====================
 ' Range accessor functions
-' ####################
+' ====================
 
-' ####################
+' ====================
 ' Table accessor functions
-' ####################
+' ====================
 
-' ####################
+' ====================
 ' Main subroutines
-' ####################
+' ====================
 
+' ==============================================================================
+' DESCRIPTION: Runs the main workflow and reports completion or an error.
+' INPUTS:      None.
+' RETURNS:     None.
+'==============================================================================
 Public Sub Main()
     On Error GoTo Cleanup
 
@@ -49,6 +64,6 @@ Cleanup:
     End If
 End Sub
 
-' ####################
+' ====================
 ' Main functions
-' ####################
+' ====================
