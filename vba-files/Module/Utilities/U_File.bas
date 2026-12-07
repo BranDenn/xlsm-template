@@ -1,0 +1,47 @@
+'namespace=Modules\Utilities
+
+Option Explicit
+
+' ==============================================================================
+' DESCRIPTION: Retrieves a File object using the FileSystemObject.
+' INPUTS:      FilePath (String) - The full path to the target file.
+' RETURNS:     Scripting.File object.
+' ==============================================================================
+Public Function GetFile(FilePath As String) As File
+    Dim FSO As New FileSystemObject
+    Set GetFile = FSO.GetFile(FilePath)
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Finds the path of the newest modified file in a directory.
+' INPUTS:      DirPath (String) - Path to scan.
+'              FindString (String, Optional) - Wildcard pattern (e.g., "*.xlsx").
+' RETURNS:     Full file path string, or blank string if no files found.
+' ==============================================================================
+Public Function GetLatestFileInDirectory(ByVal DirPath As String, Optional ByVal FindString As String) As String
+    Dim FileName As String, LatestFile As String
+    Dim LatestDate As Date, FileDate As Date
+    
+    ' Ensure the folder path ends with a trailing backslash
+    If Right(DirPath, 1) <> "\" Then DirPath = DirPath & "\"
+    
+    ' Handle blank optional strings safely
+    If FindString = "" Then FindString = "*.*"
+    
+    ' Initialize directory search loop
+    FileName = Dir(DirPath & FindString)
+    
+    Do While Len(FileName) > 0
+        FileDate = FileDateTime(DirPath & FileName)
+        
+        ' Keep track of the most recently modified file
+        If FileDate > LatestDate Then
+            LatestDate = FileDate
+            LatestFile = FileName
+        End If
+        FileName = Dir() ' Move to next file
+    Loop
+    
+    ' Return the full path if a file was found
+    GetLatestFileInDirectory = IIf(LatestFile <> "", DirPath & LatestFile, "")
+End Function
