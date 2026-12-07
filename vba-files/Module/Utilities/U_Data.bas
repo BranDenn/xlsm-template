@@ -16,30 +16,50 @@ Option Explicit
 '==============================================================================
 Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAddress As String, Optional ByVal SheetName As String = "") As Variant
     Dim WB As Workbook
+    Dim TargetSheet As Worksheet
+    Dim TotalRange As Range
+    Dim Data As Variant
+    Dim ErrorNumber As Long
+    Dim ErrorSource As String
+    Dim ErrorDescription As String
+
+    On Error GoTo ErrorHandler
     Set WB = Workbooks.Open(FileName:=FilePath, ReadOnly:=True, CorruptLoad:=xlRepairFile) ' Opened as ReadOnly for safety
     
-    Dim TargetSheet As Worksheet
     If SheetName = "" Then
         Set TargetSheet = WB.ActiveSheet
     Else
         Set TargetSheet = WB.Sheets(SheetName)
     End If
 
-    ' Unfilter rows if filter is currently turned on
-    If TargetSheet.AutoFilterMode Then TargetSheet.AutoFilter.ShowAllData
+    If TargetSheet.FilterMode Then TargetSheet.ShowAllData
     
     ' Dynamically track down the data range
-    Dim TotalRange As Range
     Set TotalRange = U_Range.GetDataRange(TargetSheet.Range(FirstAddress))
     
-    ' Read values into a highly efficient variant memory array
-    Dim Data As Variant
-    Data = TotalRange.value
+    If TotalRange.Cells.CountLarge = 1 Then
+        ReDim Data(1 To 1, 1 To 1)
+        Data(1, 1) = TotalRange.Value
+    Else
+        Data = TotalRange.Value
+    End If
     
-    ' Close file without saving changes
     WB.Close SaveChanges:=False
+    Set WB = Nothing
     
     GetWorksheetDataFromFile = Data
+    Exit Function
+
+ErrorHandler:
+    ErrorNumber = Err.Number
+    ErrorSource = Err.Source
+    ErrorDescription = Err.Description
+
+    On Error Resume Next
+    If Not WB Is Nothing Then WB.Close SaveChanges:=False
+    Set WB = Nothing
+    On Error GoTo 0
+    Err.Raise ErrorNumber, ErrorSource, ErrorDescription
 End Function
 
 ' ==============================================================================
@@ -49,20 +69,41 @@ End Function
 ' RETURNS:     Range - Destination range populated by the array.
 '==============================================================================
 Public Function InsertDataRange(ByVal Data As Variant, ByVal FirstCell As Range) As Range
+    If Not IsArray(Data) Then
+        Error.Throw "InsertDataRange requires a two-dimensional array."
+        Exit Function
+    End If
+    If FirstCell Is Nothing Then
+        Error.Throw "InsertDataRange requires a destination cell."
+        Exit Function
+    End If
+
+    Dim RowCount As Long
+    Dim ColCount As Long
+    Dim ThirdDimension As Long
+
+    On Error Resume Next
+    ThirdDimension = LBound(Data, 3)
+    If Err.Number = 0 Then
+        On Error GoTo 0
+        Error.Throw "InsertDataRange requires a two-dimensional array."
+        Exit Function
+    End If
+    Err.Clear
+    On Error GoTo InvalidArray
+
+    RowCount = UBound(Data, 1) - LBound(Data, 1) + 1
+    ColCount = UBound(Data, 2) - LBound(Data, 2) + 1
+    On Error GoTo 0
+
     ' Ensure only the first cell is selected
     Set FirstCell = FirstCell.Cells(1, 1)
     
     Dim WS As Worksheet
     Set WS = FirstCell.Worksheet
     
-    Dim RowCount As Long
-    RowCount = UBound(Data)
-    
-    Dim ColCount As Long
-    ColCount = UBound(Data, 2)
-    
     Dim LastCell As Range
-    Set LastCell = FirstCell.Cells(RowCount, ColCount)
+    Set LastCell = FirstCell.Offset(RowCount - 1, ColCount - 1)
     
     Dim TotalRange As Range
     Set TotalRange = WS.Range(FirstCell, LastCell)
@@ -71,4 +112,8 @@ Public Function InsertDataRange(ByVal Data As Variant, ByVal FirstCell As Range)
     
     ' Returns the range in case of wanting additional transforms
     Set InsertDataRange = TotalRange
+    Exit Function
+
+InvalidArray:
+    Error.Throw "InsertDataRange requires a non-empty, two-dimensional array."
 End Function

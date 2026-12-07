@@ -63,12 +63,17 @@ Public Sub CreateBorders(ByVal DataRange As Range, Optional ByVal Weight As XlBo
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Formats the first row as a header and optionally applies filters.
+' DESCRIPTION: Formats the header row, labels blank columns, and filters the full range.
 ' INPUTS:      R (Range) - Dataset range whose first row is the header.
-'              Filter (Boolean, Optional) - Whether to apply AutoFilter; defaults to True.
+'              Filter (Boolean, Optional) - Whether to apply AutoFilter to the full range.
 ' RETURNS:     None.
 '==============================================================================
 Public Sub CreateHeader(ByVal R As Range, Optional ByVal Filter As Boolean = True)
+    If R Is Nothing Then
+        Error.Throw "CreateHeader requires a dataset range."
+        Exit Sub
+    End If
+
     Dim HeaderRow As Range
     Set HeaderRow = R.Rows(1) ' Targets the very first row of the provided dataset range
     
@@ -82,26 +87,24 @@ Public Sub CreateHeader(ByVal R As Range, Optional ByVal Filter As Boolean = Tru
     ' Safely turn off any active pre-existing data filter configurations
     If targetWS.AutoFilterMode Then targetWS.AutoFilterMode = False
     
-    ' Initialize a fresh AutoFilter container across the range boundary
     If Filter Then
-        HeaderRow.AutoFilter
-        
-        Dim FilterRange As Range
-        Set FilterRange = targetWS.AutoFilter.Range
-        
         Dim col As Range
         Dim i As Long
         
-        ' Loop backwards through data columns to safely handle any column deletion actions
-        For i = FilterRange.Columns.Count To 1 Step -1
-            Set col = FilterRange.Columns(i)
+        For i = 1 To R.Columns.Count
+            Set col = R.Columns(i)
             
-            ' Delete empty headers completely, otherwise strip out disruptive carriage returns
-            If Trim(col.Cells(1, 1).value) = "" Then
-                col.EntireColumn.Delete
+            If IsError(col.Cells(1, 1).Value) Then
+                Error.Throw "CreateHeader found an error value in the header at " & col.Cells(1, 1).Address(False, False) & "."
+                Exit Sub
+            ElseIf Trim$(CStr(col.Cells(1, 1).Value)) = "" Then
+                ' Preserve the column data and use a filterable label instead of deleting worksheet columns.
+                col.Cells(1, 1).Value = "Column " & CStr(col.Column)
             Else
-                col.Cells(1, 1).value = Trim(Replace(col.Cells(1, 1).value, Chr(10), ""))
+                col.Cells(1, 1).Value = Trim$(Replace(CStr(col.Cells(1, 1).Value), Chr(10), ""))
             End If
         Next i
+
+        R.AutoFilter
     End If
 End Sub

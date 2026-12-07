@@ -12,30 +12,13 @@ Public metadata As New Dictionary
 Private m_StartTime As Double
 Private m_TimeTaken As Double
 
-' API Declaration to prevent the Midnight Timer bug (High-precision timing)
-#If VBA7 Then
-' ==============================================================================
-' DESCRIPTION: Declares the Windows API timer function for VBA7 environments.
-' INPUTS:      None.
-' RETURNS:     Long - Current Windows tick count.
-'==============================================================================
-    Private Declare PtrSafe Function GetTickCount Lib "kernel32" () As Long
-#Else
-' ==============================================================================
-' DESCRIPTION: Declares the Windows API timer function for legacy VBA environments.
-' INPUTS:      None.
-' RETURNS:     Long - Current Windows tick count.
-'==============================================================================
-    Private Declare Function GetTickCount Lib "kernel32" () As Long
-#End If
-
 ' ==============================================================================
 ' DESCRIPTION: Initializes the metric type and starts its timer.
 ' INPUTS:      MetricType_ (String) - Metric category to record.
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Init(ByVal MetricType_ As String)
-    m_StartTime = GetTickCount()
+    m_StartTime = U_Time.StartTimer()
     m_MetricType = MetricType_
 End Sub
 
@@ -79,10 +62,13 @@ End Sub
 ' RETURNS:     None.
 '==============================================================================
 Private Sub SaveToDatabase(ByVal IsSuccessful As Boolean, ByVal FinalMessage As String)
+    Dim SavedErrorNumber As Long
+    Dim SavedErrorSource As String
+    Dim SavedErrorDescription As String
+
     On Error GoTo ErrorHandler
     
-    m_TimeTaken = (GetTickCount() - m_StartTime) / 1000#
-    If m_TimeTaken < 0 Then m_TimeTaken = 0
+    m_TimeTaken = U_Time.GetTimeTaken(m_StartTime)
     
     Dim isProd As Boolean: isProd = Not Settings.isDev
     Dim dbPath As String: dbPath = Settings.GetProp("MetricsDB")
@@ -93,7 +79,7 @@ Private Sub SaveToDatabase(ByVal IsSuccessful As Boolean, ByVal FinalMessage As 
     FileVersion = ThisWorkbook.BuiltinDocumentProperties("Document version").value
     On Error GoTo ErrorHandler
 
-    Dim password As String: password = "Admin"
+    Dim password As String: password = Settings.GetProp("MetricsDBPassword")
 
     Dim conn As ADODB.Connection
     Set conn = New ADODB.Connection
@@ -135,9 +121,16 @@ Cleanup:
         If conn.State = 1 Then conn.Close
         Set conn = Nothing
     End If
+    On Error GoTo 0
+    If SavedErrorNumber <> 0 Then
+        Err.Raise SavedErrorNumber, SavedErrorSource, SavedErrorDescription
+    End If
     Exit Sub
 
 ErrorHandler:
+    SavedErrorNumber = Err.Number
+    SavedErrorSource = Err.Source
+    SavedErrorDescription = Err.Description
     Debug.Print "Metrics Logger Failed: " & Err.Description
     Resume Cleanup
 End Sub

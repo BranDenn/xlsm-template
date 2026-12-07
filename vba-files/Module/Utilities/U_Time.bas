@@ -8,21 +8,30 @@
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Captures the current VBA timer value.
+' DESCRIPTION: Captures a portable wall-clock value for elapsed-time measurement.
 ' INPUTS:      None.
-' RETURNS:     Double - Current value from Timer.
+' RETURNS:     Double - VBA date serial in seconds plus seconds since midnight.
 '==============================================================================
 Public Function StartTimer() As Double
-    StartTimer = Timer
+    Dim CurrentDay As Date
+    Dim SecondsToday As Double
+
+    ' Retry if midnight falls between the date and time readings.
+    Do
+        CurrentDay = Date
+        SecondsToday = Timer
+    Loop Until CurrentDay = Date
+
+    StartTimer = CDbl(CurrentDay) * 86400# + SecondsToday
 End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Calculates elapsed time from a previously captured timer value.
-' INPUTS:      StartTime (Double) - Timer value recorded at the start.
-' RETURNS:     Double - Elapsed seconds.
+' INPUTS:      StartTime (Double) - Value returned by StartTimer, not raw Timer.
+' RETURNS:     Double - Elapsed seconds; system clock adjustments affect this value.
 '==============================================================================
 Public Function GetTimeTaken(StartTime As Double) As Double
-    GetTimeTaken = Timer - StartTime
+    GetTimeTaken = StartTimer() - StartTime
 End Function
 
 ' ==============================================================================

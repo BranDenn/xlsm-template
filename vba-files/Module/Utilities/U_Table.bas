@@ -39,7 +39,7 @@ Public Sub ClearTable(ByVal Table As ListObject)
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Converts a two-column ListObject (Excel Table) into a Dictionary.
+' DESCRIPTION: Converts selected ListObject columns into a Dictionary.
 ' INPUTS:      Tbl (ListObject) - Table to read.
 '              KeyColNameOrIndex (Variant) - Key column name or index.
 '              ValueColNameOrIndex (Variant) - Value column name or index.
@@ -48,35 +48,5 @@ End Sub
 Public Function TableToDictionary(ByVal Tbl As ListObject, _
                                     ByVal KeyColNameOrIndex As Variant, _
                                     ByVal ValueColNameOrIndex As Variant) As Dictionary
-    
-    Dim Dict As New Dictionary
-    Dim RowCount As Long
-    Dim i As Long
-    Dim KeyData As Variant
-    Dim ValueData As Variant
-    Dim CurrentKey As Variant
-    
-    ' Safety check to ensure the table object exists and has data rows
-    If Tbl Is Nothing Then Set TableToDictionary = Dict: Exit Function
-    If Tbl.ListRows.Count = 0 Then Set TableToDictionary = Dict: Exit Function
-    
-    ' Extract data columns into memory arrays for rapid processing
-    KeyData = Tbl.ListColumns(KeyColNameOrIndex).DataBodyRange.value
-    ValueData = Tbl.ListColumns(ValueColNameOrIndex).DataBodyRange.value
-    
-    RowCount = UBound(KeyData, 1)
-    
-    ' Loop through the rows to assemble the dictionary pairs
-    For i = 1 To RowCount
-        CurrentKey = KeyData(i, 1)
-        
-        ' Ensure the key isn't empty and doesn't already exist to prevent duplicate key errors
-        If Not IsEmpty(CurrentKey) And Trim(CStr(CurrentKey)) <> "" Then
-            If Not Dict.Exists(CurrentKey) Then
-                Dict.Add CurrentKey, ValueData(i, 1)
-            End If
-        End If
-    Next i
-    
-    Set TableToDictionary = Dict
+    Set TableToDictionary = U_Dict.TableToDictionary(Tbl, KeyColNameOrIndex, ValueColNameOrIndex)
 End Function

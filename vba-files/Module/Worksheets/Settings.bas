@@ -56,6 +56,19 @@ Public Function PropsTable() As ListObject: Set PropsTable = U_Sheet.GetTable(WS
 ' RETURNS:     Variant - Value from the matching row and requested column.
 '==============================================================================
 Public Function GetColumnValue(Table As ListObject, Key As String, ReturnColumn As Long) As Variant
+    If Table Is Nothing Then
+        Error.Throw "Cannot find key '" & Key & "' because the table reference is Nothing."
+        Exit Function
+    End If
+    If ReturnColumn < 1 Or ReturnColumn > Table.ListColumns.Count Then
+        Error.Throw "Column index " & ReturnColumn & " is outside table '" & Table.Name & "'."
+        Exit Function
+    End If
+    If Table.ListRows.Count = 0 Then
+        Error.Throw "Key '" & Key & "' was not found in empty table '" & Table.Name & "'."
+        Exit Function
+    End If
+
     Dim FoundTableRow As Variant
     FoundTableRow = Application.Match(Key, Table.DataBodyRange.Columns(1), 0)
     

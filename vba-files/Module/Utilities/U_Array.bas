@@ -33,7 +33,7 @@ Function Every(arr As Variant, target As Variant) As Boolean
     If Not IsAllocated(arr) Then Exit Function
     
     For Each Item In arr
-        If Item <> target Then
+        If Not ItemsMatch(Item, target, False) Then
             Every = False
             Exit Function ' Short-circuit early
         End If
@@ -62,9 +62,13 @@ Function FindIndex(arr As Variant, target As Variant) As Long
     ' Default to -1 if not found (standard convention)
     FindIndex = -1
     If Not IsAllocated(arr) Then Exit Function
+    If Not IsOneDimensionalArray(arr) Then
+        Error.Throw "FindIndex requires a one-dimensional array."
+        Exit Function
+    End If
 
     For i = LBound(arr) To UBound(arr)
-        If arr(i) = target Then
+        If ItemsMatch(arr(i), target, False) Then
             FindIndex = i
             Exit Function ' Stop immediately on first match
         End If
@@ -100,11 +104,33 @@ End Function
 ' RETURNS:     Boolean - True when the values match.
 '==============================================================================
 Private Function ItemsMatch(ByVal item As Variant, ByVal target As Variant, ByVal IgnoreCase As Boolean) As Boolean
+    If IsNull(item) Or IsNull(target) Then
+        ItemsMatch = IsNull(item) And IsNull(target)
+        Exit Function
+    End If
+    If IsError(item) Or IsError(target) Then Exit Function
+
     If IgnoreCase And VarType(item) = vbString And VarType(target) = vbString Then
         ItemsMatch = (StrComp(item, target, vbTextCompare) = 0)
     Else
         ItemsMatch = (item = target)
     End If
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Checks whether an allocated array has exactly one dimension.
+' INPUTS:      Values (Variant) - Array to inspect.
+' RETURNS:     Boolean - True when Values is an allocated one-dimensional array.
+'==============================================================================
+Private Function IsOneDimensionalArray(ByVal Values As Variant) As Boolean
+    If Not IsAllocated(Values) Then Exit Function
+
+    Dim SecondDimension As Long
+    On Error Resume Next
+    SecondDimension = LBound(Values, 2)
+    IsOneDimensionalArray = (Err.Number <> 0)
+    Err.Clear
+    On Error GoTo 0
 End Function
 
 ' ==============================================================================
@@ -247,6 +273,7 @@ End Function
         
         Dim colIdx As Variant
         Dim criteriaList As Variant
+        Dim criteriaItem As Variant
         Dim rawVal As Variant
         Dim keepRow As Boolean
         Dim matchFound As Boolean
@@ -266,17 +293,25 @@ End Function
                     
                     ' Check if current cell value matches any item in the criteria list
                     If IsArray(criteriaList) Then
-                        For i = LBound(criteriaList) To UBound(criteriaList)
-                            If EvaluateCriteria(rawVal, CStr(criteriaList(i))) Then
-                                matchFound = True
-                                Exit For
+                        If IsAllocated(criteriaList) Then
+                            If Not IsOneDimensionalArray(criteriaList) Then
+                                Error.Throw "Filter criteria arrays must be one-dimensional."
+                                Exit Function
                             End If
-                        Next i
-                    Else
+                            For i = LBound(criteriaList) To UBound(criteriaList)
+                                criteriaItem = criteriaList(i)
+                                If Not IsNull(criteriaItem) And Not IsError(criteriaItem) Then
+                                    If EvaluateCriteria(rawVal, CStr(criteriaItem)) Then
+                                        matchFound = True
+                                        Exit For
+                                    End If
+                                End If
+                            Next i
+                        End If
+                    ElseIf Not IsNull(criteriaList) And Not IsError(criteriaList) Then
                         ' Handle fallback if user passed a single string/variant instead of an array
                         If EvaluateCriteria(rawVal, CStr(criteriaList)) Then
                             matchFound = True
-
                         End If
                     End If
                     

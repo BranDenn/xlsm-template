@@ -45,11 +45,13 @@ Public Sub Main()
 
     ' Define a metric object used to track time and push data to MS Access database
     Dim MO As New MetricObj
+    Dim MetricStarted As Boolean
     Call MO.Init(Title)
+    MetricStarted = True
 
     ' Do main processing here
 
-
+    Call MO.Success("Main workflow completed.")
 
 Cleanup:
     Application.StatusBar = False
@@ -58,6 +60,17 @@ Cleanup:
     If Err Then
         Dim MyErr As New ErrorObj
         Call MyErr.Snapshot
+
+        If MetricStarted Then
+            Dim MetricErr As New ErrorObj
+            On Error Resume Next
+            Call MO.Error(MyErr.Description)
+            If Err.Number <> 0 Then Call MetricErr.Snapshot
+            Err.Clear
+            On Error GoTo 0
+            If MetricErr.Number <> 0 Then Call MetricErr.Popup("Metric logging")
+        End If
+
         Call MyErr.Popup(Title)
     Else
         MsgBox "Search successfully completed in " & U_Time.GetFormattedSeconds(MO.TimeTaken) & ".", vbInformation, "Success: " & Title

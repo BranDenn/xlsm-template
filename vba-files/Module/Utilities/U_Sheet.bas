@@ -200,7 +200,7 @@ End Function
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Clear(ByVal WS As Worksheet, Optional DeleteCells As Boolean = False)
-    If WS.AutoFilterMode Then WS.AutoFilter.ShowAllData
+    If WS.FilterMode Then WS.ShowAllData
     If DeleteCells Then
         WS.Cells.Delete
     Else

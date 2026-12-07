@@ -13,7 +13,9 @@ Option Explicit
 '              criteriaStr (String) - Criterion, optionally prefixed by an operator.
 ' RETURNS:     Boolean - True when the value satisfies the criterion.
 '==============================================================================
-Private Function EvaluateCriteria(ByVal cellValue As Variant, ByVal criteriaStr As String) As Boolean
+Public Function EvaluateCriteria(ByVal cellValue As Variant, ByVal criteriaStr As String) As Boolean
+    If IsError(cellValue) Or IsNull(cellValue) Then Exit Function
+
     criteriaStr = Trim(criteriaStr)
     
     ' Handle a true blank criteria string

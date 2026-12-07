@@ -58,6 +58,23 @@ Keep comments current and focused on behavior rather than repeating
 implementation details. Use `Option Explicit` in code modules and follow
 existing formatting and naming conventions.
 
+## Elapsed-time measurement
+
+Use `U_Time.StartTimer` to capture a start value and pass it to
+`U_Time.GetTimeTaken` to obtain elapsed seconds. Do not pass a raw VBA `Timer`
+value. `MetricObj` uses the same helpers.
+
+The clock combines VBA `Date` and `Timer`, retrying if the date changes while
+sampling. This supports midnight crossings and durations longer than a day on
+Windows and Mac Excel without native API declarations. It is a wall clock:
+system clock changes can affect results, including producing negative durations.
+Mac's `Timer` resolution is approximately one second; this is not intended for
+high-resolution benchmarking.
+
+Portable timing does not make `MetricObj` database logging cross-platform:
+its ADODB connection and Microsoft ACE provider still require a compatible
+Windows environment.
+
 ## Importing and validation
 
 Use XVBA with the root `config.json` to link the workbook to this directory.
@@ -65,3 +82,7 @@ Import source into the workbook and export workbook edits back to these files
 before committing. Excel and a VBA-enabled environment are required for
 compilation and runtime validation; a text-only review does not establish that
 the VBA compiles or behaves correctly.
+
+The `Settings` properties table must contain `MetricsDB` and
+`MetricsDBPassword` entries when metric logging is used. Keep credentials out
+of exported VBA source.
