@@ -7,31 +7,53 @@
 
 Option Explicit
 
+#If VBA7 Then
+    Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef lpPerformanceCount As Currency) As Long
+    Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef lpFrequency As Currency) As Long
+#Else
+    Private Declare Function QueryPerformanceCounter Lib "kernel32" (ByRef lpPerformanceCount As Currency) As Long
+    Private Declare Function QueryPerformanceFrequency Lib "kernel32" (ByRef lpFrequency As Currency) As Long
+#End If
+
 ' ==============================================================================
-' DESCRIPTION: Captures a portable wall-clock value for elapsed-time measurement.
+' DESCRIPTION: Reads the monotonic high-resolution Windows performance counter.
 ' INPUTS:      None.
-' RETURNS:     Double - VBA date serial in seconds plus seconds since midnight.
+' RETURNS:     Double - Counter value expressed in seconds.
+'==============================================================================
+Private Function GetPerformanceTime() As Double
+    Dim Counter As Currency
+    Dim Frequency As Currency
+
+    If QueryPerformanceFrequency(Frequency) = 0 Then
+        Err.Raise vbObjectError + 1000, "U_Time.GetPerformanceTime", _
+                "QueryPerformanceFrequency failed."
+    End If
+
+    If QueryPerformanceCounter(Counter) = 0 Then
+        Err.Raise vbObjectError + 1001, "U_Time.GetPerformanceTime", _
+                "QueryPerformanceCounter failed."
+    End If
+
+    ' Currency passes the API's 64-bit integers on both 32-bit and 64-bit VBA.
+    GetPerformanceTime = CDbl(Counter) / CDbl(Frequency)
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Captures a high-resolution value for elapsed-time measurement.
+' INPUTS:      None.
+' RETURNS:     Double - Windows performance-counter time in seconds.
 '==============================================================================
 Public Function StartTimer() As Double
-    Dim CurrentDay As Date
-    Dim SecondsToday As Double
-
-    ' Retry if midnight falls between the date and time readings.
-    Do
-        CurrentDay = Date
-        SecondsToday = Timer
-    Loop Until CurrentDay = Date
-
-    StartTimer = CDbl(CurrentDay) * 86400# + SecondsToday
+    StartTimer = GetPerformanceTime()
 End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Calculates elapsed time from a previously captured timer value.
-' INPUTS:      StartTime (Double) - Value returned by StartTimer, not raw Timer.
-' RETURNS:     Double - Elapsed seconds; system clock adjustments affect this value.
+' INPUTS:      StartTime (Double) - Value returned by StartTimer.
+' RETURNS:     Double - Elapsed seconds, unaffected by system clock adjustments.
 '==============================================================================
 Public Function GetTimeTaken(StartTime As Double) As Double
-    GetTimeTaken = StartTimer() - StartTime
+    GetTimeTaken = GetPerformanceTime() - StartTime
 End Function
 
 ' ==============================================================================

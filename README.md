@@ -13,8 +13,9 @@ versioned independently of the workbook.
 3. Import the source files into the workbook. Export changes from the workbook
    back to the source files before committing.
 
-Excel and a VBA-enabled environment are required to import, run, and test
-macros.
+A Windows environment with Excel and VBA enabled is required to import, run,
+and test macros. The project uses Windows APIs for high-resolution timing and
+ADODB with the Microsoft ACE provider for metric logging.
 
 ## VBA source
 

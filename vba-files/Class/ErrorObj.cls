@@ -1,3 +1,5 @@
+'namespace=Class
+
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
 ' DESCRIPTION: Stores, displays, and re-raises captured VBA error details.

@@ -127,6 +127,7 @@ Private Function IsOneDimensionalArray(ByVal Values As Variant) As Boolean
 
     Dim SecondDimension As Long
     On Error Resume Next
+    Err.Clear
     SecondDimension = LBound(Values, 2)
     IsOneDimensionalArray = (Err.Number <> 0)
     Err.Clear
@@ -134,37 +135,116 @@ Private Function IsOneDimensionalArray(ByVal Values As Variant) As Boolean
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Returns array values that do not match a specified target.
-' INPUTS:      arr (Variant) - Array of values to filter.
-'              target (Variant) - Value to exclude.
-'              IgnoreCase (Boolean, Optional) - Whether string comparisons ignore case.
-' RETURNS:     Variant - Array of values that did not match the target.
+' DESCRIPTION: Keeps values matching the supplied criteria.
+' INPUTS:      Values (Variant) - Allocated one-dimensional array.
+'              Criteria (CriteriaObj) - Conditions to apply to each value.
+' RETURNS:     Variant - One-dimensional array with the original lower bound, or Empty.
 '==============================================================================
-Public Function Filtered(arr As Variant, target As Variant, Optional IgnoreCase As Boolean = False) As Variant
-    If Not IsAllocated(arr) Then
-        Filtered = Array()
-        Exit Function
+Public Function FilterValues(ByVal Values As Variant, ByVal Criteria As CriteriaObj) As Variant
+    If Not IsOneDimensionalArray(Values) Then
+        Err.Raise vbObjectError + 530, "U_Array.FilterValues", "Values must be an allocated one-dimensional array."
     End If
+    If Criteria Is Nothing Then
+        Err.Raise vbObjectError + 531, "U_Array.FilterValues", "Criteria must not be Nothing."
+    End If
+    Criteria.Validate
 
-    Dim result() As Variant
-    Dim count As Long: count = 0
-    Dim item As Variant
+    Dim FirstIndex As Long: FirstIndex = LBound(Values)
+    Dim LastIndex As Long: LastIndex = UBound(Values)
+    Dim Result() As Variant
+    ReDim Result(FirstIndex To LastIndex)
 
-    ReDim result(0 To UBound(arr) - LBound(arr))
-
-    For Each item In arr
-        If Not ItemsMatch(item, target, IgnoreCase) Then
-            result(count) = item
-            count = count + 1
+    Dim Index As Long
+    Dim MatchCount As Long
+    For Index = FirstIndex To LastIndex
+        If Criteria.Matches(Values(Index)) Then
+            Result(FirstIndex + MatchCount) = Values(Index)
+            MatchCount = MatchCount + 1
         End If
-    Next item
-    
-    If count = 0 Then
-        Filtered = Array()
-    Else
-        ReDim Preserve result(0 To count - 1)
-        Filtered = result
+    Next Index
+
+    If MatchCount > 0 Then
+        ReDim Preserve Result(FirstIndex To FirstIndex + MatchCount - 1)
+        FilterValues = Result
     End If
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Keeps rows matching the supplied column filters.
+' INPUTS:      SourceArray (Variant) - Allocated two-dimensional array.
+'              Filters (FiltersObj) - Column criteria and match mode.
+'              SkipRowsCount (Long, Optional) - Leading rows to preserve.
+' RETURNS:     Variant - Two-dimensional array with original lower bounds, or Empty.
+'==============================================================================
+Public Function FilterRows(ByVal SourceArray As Variant, ByVal Filters As FiltersObj, Optional ByVal SkipRowsCount As Long = 0) As Variant
+    If Not IsTwoDimensionalArray(SourceArray) Then
+        Err.Raise vbObjectError + 532, "U_Array.FilterRows", "SourceArray must be an allocated two-dimensional array."
+    End If
+    If Filters Is Nothing Then
+        Err.Raise vbObjectError + 533, "U_Array.FilterRows", "Filters must not be Nothing."
+    End If
+
+    Dim FirstRow As Long: FirstRow = LBound(SourceArray, 1)
+    Dim LastRow As Long: LastRow = UBound(SourceArray, 1)
+    Dim FirstColumn As Long: FirstColumn = LBound(SourceArray, 2)
+    Dim LastColumn As Long: LastColumn = UBound(SourceArray, 2)
+    If SkipRowsCount < 0 Or CDbl(SkipRowsCount) > CDbl(LastRow) - CDbl(FirstRow) + 1 Then
+        Err.Raise vbObjectError + 534, "U_Array.FilterRows", "SkipRowsCount is outside the source row count."
+    End If
+    Filters.Validate FirstColumn, LastColumn
+    If CDbl(SkipRowsCount) = CDbl(LastRow) - CDbl(FirstRow) + 1 Then Exit Function
+
+    Dim Buffer As Variant
+    ReDim Buffer(FirstRow To LastRow, FirstColumn To LastColumn)
+    Dim RowIndex As Long
+    Dim ColumnIndex As Long
+    Dim MatchCount As Long
+    For RowIndex = FirstRow To LastRow
+        If CDbl(RowIndex) - CDbl(FirstRow) < SkipRowsCount Then
+            For ColumnIndex = FirstColumn To LastColumn
+                Buffer(RowIndex, ColumnIndex) = SourceArray(RowIndex, ColumnIndex)
+            Next ColumnIndex
+        ElseIf Filters.MatchesRow(SourceArray, RowIndex) Then
+            For ColumnIndex = FirstColumn To LastColumn
+                Buffer(FirstRow + SkipRowsCount + MatchCount, ColumnIndex) = SourceArray(RowIndex, ColumnIndex)
+            Next ColumnIndex
+            MatchCount = MatchCount + 1
+        End If
+    Next RowIndex
+    If MatchCount = 0 Then Exit Function
+
+    Dim Result As Variant
+    Dim LastResultRow As Long: LastResultRow = FirstRow + SkipRowsCount + MatchCount - 1
+    ReDim Result(FirstRow To LastResultRow, FirstColumn To LastColumn)
+    For RowIndex = FirstRow To LastResultRow
+        For ColumnIndex = FirstColumn To LastColumn
+            Result(RowIndex, ColumnIndex) = Buffer(RowIndex, ColumnIndex)
+        Next ColumnIndex
+    Next RowIndex
+    FilterRows = Result
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Checks whether an allocated array has exactly two dimensions.
+' INPUTS:      Values (Variant) - Array to inspect.
+' RETURNS:     Boolean - True when Values is an allocated two-dimensional array.
+'==============================================================================
+Private Function IsTwoDimensionalArray(ByVal Values As Variant) As Boolean
+    If Not IsAllocated(Values) Then Exit Function
+
+    Dim Bound As Long
+    Dim HasSecondDimension As Boolean
+    Dim HasThirdDimension As Boolean
+    On Error Resume Next
+    Err.Clear
+    Bound = LBound(Values, 2)
+    HasSecondDimension = (Err.Number = 0)
+    Err.Clear
+    Bound = LBound(Values, 3)
+    HasThirdDimension = (Err.Number = 0)
+    Err.Clear
+    On Error GoTo 0
+    IsTwoDimensionalArray = HasSecondDimension And Not HasThirdDimension
 End Function
 
 
@@ -221,129 +301,3 @@ Public Function Flatten2D(ByVal TwoDArray As Variant, Optional ByVal Delimiter A
     
     Flatten2D = ResultArray
 End Function
-
-' ==============================================================================
-' DESCRIPTION: Filters a 2D array by row using criteria for selected columns.
-' INPUTS:      SourceArray (Variant) - Two-dimensional source data.
-'              Filters (Dictionary) - Column-index keys and accepted value/operator criteria.
-'              SkipRowsCount (Long, Optional) - Number of leading rows to preserve.
-' RETURNS:     Variant - Filtered 2D array, or Empty when no data rows match.
-'==============================================================================
-    Public Function Filter2D(ByVal SourceArray As Variant, ByVal Filters As Scripting.Dictionary, Optional ByVal SkipRowsCount As Long = 0) As Variant
-        ' Return Empty immediately if input is not an array or dictionary is empty
-        If Not IsArray(SourceArray) Then Exit Function
-        If Filters Is Nothing Then
-            Filter2D = SourceArray
-            Exit Function
-        End If
-        If Filters.Count = 0 Then
-            Filter2D = SourceArray
-            Exit Function
-        End If
-        
-        ' Extract array bounds
-        Dim totalRows As Long: totalRows = UBound(SourceArray, 1)
-        Dim totalCols As Long: totalCols = UBound(SourceArray, 2)
-        Dim startRow As Long: startRow = LBound(SourceArray, 1)
-        Dim startCols As Long: startCols = LBound(SourceArray, 2)
-        
-        ' Validate SkipRowsCount to ensure it doesn't exceed array dimensions
-        If SkipRowsCount < 0 Then SkipRowsCount = 0
-        If (startRow + SkipRowsCount - 1) > totalRows Then
-            Filter2D = Empty
-            Exit Function
-        End If
-        
-        ' Setup destination array matching the maximum possible size
-        Dim ResultArray As Variant
-        ReDim ResultArray(startRow To totalRows, startCols To totalCols)
-        
-        Dim rSource As Long, cSource As Long, rResult As Long
-        rResult = startRow - 1
-        
-        ' 1. Automatically copy over and preserve header rows
-        If SkipRowsCount > 0 Then
-            For rSource = startRow To (startRow + SkipRowsCount - 1)
-                rResult = rResult + 1
-                For cSource = startCols To totalCols
-                    ResultArray(rResult, cSource) = SourceArray(rSource, cSource)
-                Next cSource
-            Next rSource
-        End If
-        
-        Dim colIdx As Variant
-        Dim criteriaList As Variant
-        Dim criteriaItem As Variant
-        Dim rawVal As Variant
-        Dim keepRow As Boolean
-        Dim matchFound As Boolean
-        Dim i As Long
-        
-        ' 2. Main data row evaluation loop (starts right after the skipped rows)
-        For rSource = (startRow + SkipRowsCount) To totalRows
-            keepRow = True ' Assume row fits criteria until proven otherwise
-            
-            ' Evaluate each filter criteria specified in the Dictionary
-            For Each colIdx In Filters.Keys
-                ' Protect against out-of-bound index requests
-                If CLng(colIdx) >= startCols And CLng(colIdx) <= totalCols Then
-                    criteriaList = Filters(colIdx)
-                    rawVal = SourceArray(rSource, CLng(colIdx))
-                    matchFound = False
-                    
-                    ' Check if current cell value matches any item in the criteria list
-                    If IsArray(criteriaList) Then
-                        If IsAllocated(criteriaList) Then
-                            If Not IsOneDimensionalArray(criteriaList) Then
-                                Error.Throw "Filter criteria arrays must be one-dimensional."
-                                Exit Function
-                            End If
-                            For i = LBound(criteriaList) To UBound(criteriaList)
-                                criteriaItem = criteriaList(i)
-                                If Not IsNull(criteriaItem) And Not IsError(criteriaItem) Then
-                                    If EvaluateCriteria(rawVal, CStr(criteriaItem)) Then
-                                        matchFound = True
-                                        Exit For
-                                    End If
-                                End If
-                            Next i
-                        End If
-                    ElseIf Not IsNull(criteriaList) And Not IsError(criteriaList) Then
-                        ' Handle fallback if user passed a single string/variant instead of an array
-                        If EvaluateCriteria(rawVal, CStr(criteriaList)) Then
-                            matchFound = True
-                        End If
-                    End If
-                    
-                    ' If a column fails to match its criteria, reject the entire row
-                    If Not matchFound Then
-                        keepRow = False
-                        Exit For
-                    End If
-                End If
-            Next colIdx
-            
-            ' If row passed all filters, copy it to the memory results buffer
-            If keepRow Then
-                rResult = rResult + 1
-                For cSource = startCols To totalCols
-                    ResultArray(rResult, cSource) = SourceArray(rSource, cSource)
-                Next cSource
-            End If
-        Next rSource
-        
-        ' 3. Slice array to exact match size or return Empty if no data records qualified
-        If rResult >= (startRow + SkipRowsCount) Then
-            Dim FinalArray As Variant
-            ReDim FinalArray(startRow To rResult, startCols To totalCols)
-            For rSource = startRow To rResult
-                For cSource = startCols To totalCols
-                    FinalArray(rSource, cSource) = ResultArray(rSource, cSource)
-                Next cSource
-            Next rSource
-            Filter2D = FinalArray
-        Else
-            ' No data rows matched criteria; return Empty
-            Filter2D = Empty
-        End If
-    End Function

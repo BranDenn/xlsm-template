@@ -7,6 +7,11 @@
 
 Option Explicit
 
+Public Enum FilterMatchMode
+    MatchAll = 0
+    MatchAny = 1
+End Enum
+
 ' ==============================================================================
 ' DESCRIPTION: Compares a value with a criterion and optional comparison operator.
 ' INPUTS:      cellValue (Variant) - Value to evaluate.

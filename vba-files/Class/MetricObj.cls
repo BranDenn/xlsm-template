@@ -1,3 +1,5 @@
+'namespace=Class
+
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
 ' DESCRIPTION: Times operations and records metric results in the configured database.
