@@ -58,6 +58,35 @@ Keep comments current and focused on behavior rather than repeating
 implementation details. Use `Option Explicit` in code modules and follow
 existing formatting and naming conventions.
 
+## Utility behavior
+
+`U_Data.GetWorksheetDataFromFile` reads from the supplied first cell through
+the bottom-right of its `CurrentRegion`. Completely blank separator rows or
+columns end the region; protected sheets cannot use `CurrentRegion`. VBA
+macros are disabled while the external workbook is opened, and the previous
+automation security setting is restored afterward. Excel 4.0 macros are not
+disabled by that setting.
+
+`U_Table.ResizeTableRows` accepts an optional `DeleteOutside` argument,
+defaulting to `True`. When shrinking a table, it clears former data cells
+outside the resized table without shifting worksheet cells. Pass `False` to
+leave those cells intact. This default changes the previous resize behavior.
+The requested data-row count must be greater than zero.
+
+`U_Array.Every` rejects non-arrays and unallocated arrays. `Flatten2D`
+requires an allocated two-dimensional array and rejects Null, error, object,
+and nested-array elements. `FindIndex` and `Includes` require one-dimensional
+arrays with nonnegative lower bounds; `FindIndex` returns -1 when no value is
+found or the array is unallocated, and rejects non-arrays. `U_Range.SameRange`
+compares worksheet identity and exact addresses, not overlapping cells.
+`GetDataRange` and `GetLastCell` raise an error for a `Nothing` input.
+
+`U_Keyboard.GetText` replaces the clipboard when copying succeeds and raises an
+error if no text arrives before its timeout. `U_Clipboard.SetText ""` publishes
+an empty Unicode text value rather than removing all clipboard formats.
+`U_Style.CreateHeader` preserves header formulas and leaves existing filters
+alone when called with `Filter:=False`.
+
 ## Notes
 
 Use `NoteObj` to reuse formatting for legacy Excel notes:

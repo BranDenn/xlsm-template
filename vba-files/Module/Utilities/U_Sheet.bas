@@ -24,11 +24,12 @@ Public Function SheetExists(SheetName As String, Optional WB As Workbook) As Boo
 	If WB Is Nothing Then Set WB = ThisWB
 
 	Dim TargetSheet As Worksheet
-	On Error Resume Next
-	Set TargetSheet = WB.Worksheets(SheetName)
-	On Error GoTo 0
-
-	SheetExists = Not TargetSheet Is Nothing
+	For Each TargetSheet In WB.Worksheets
+		If StrComp(TargetSheet.Name, SheetName, vbTextCompare) = 0 Then
+			SheetExists = True
+			Exit Function
+		End If
+	Next TargetSheet
 End Function
 
 ' ==============================================================================
@@ -41,11 +42,16 @@ Public Function RangeExists(Sheet As Worksheet, RangeName As String) As Boolean
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetRange As Range
-	On Error Resume Next
+	On Error GoTo LookupError
 	Set TargetRange = Sheet.Range(RangeName)
 	On Error GoTo 0
 
 	RangeExists = Not TargetRange Is Nothing
+	Exit Function
+
+LookupError:
+	If Err.Number = 1004 Then Exit Function
+	Err.Raise Err.Number, Err.Source, Err.Description
 End Function
 
 ' ==============================================================================
@@ -58,11 +64,12 @@ Public Function TableExists(Sheet As Worksheet, TableName As String) As Boolean
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetTable As ListObject
-	On Error Resume Next
-	Set TargetTable = Sheet.ListObjects(TableName)
-	On Error GoTo 0
-
-	TableExists = Not TargetTable Is Nothing
+	For Each TargetTable In Sheet.ListObjects
+		If StrComp(TargetTable.Name, TableName, vbTextCompare) = 0 Then
+			TableExists = True
+			Exit Function
+		End If
+	Next TargetTable
 End Function
 
 ' ==============================================================================
@@ -75,11 +82,12 @@ Public Function PivotExists(Sheet As Worksheet, PivotTableName As String) As Boo
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetPivot As PivotTable
-	On Error Resume Next
-	Set TargetPivot = Sheet.PivotTables(PivotTableName)
-	On Error GoTo 0
-
-	PivotExists = Not TargetPivot Is Nothing
+	For Each TargetPivot In Sheet.PivotTables
+		If StrComp(TargetPivot.Name, PivotTableName, vbTextCompare) = 0 Then
+			PivotExists = True
+			Exit Function
+		End If
+	Next TargetPivot
 End Function
 
 ' ==============================================================================
@@ -92,11 +100,12 @@ Public Function ChartExists(Sheet As Worksheet, ChartName As String) As Boolean
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetChart As ChartObject
-	On Error Resume Next
-	Set TargetChart = Sheet.ChartObjects(ChartName)
-	On Error GoTo 0
-
-	ChartExists = Not TargetChart Is Nothing
+	For Each TargetChart In Sheet.ChartObjects
+		If StrComp(TargetChart.Name, ChartName, vbTextCompare) = 0 Then
+			ChartExists = True
+			Exit Function
+		End If
+	Next TargetChart
 End Function
 
 ' ==============================================================================
@@ -194,9 +203,9 @@ Public Function ConfirmClear(Title As String) As Boolean
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Clears worksheet contents or deletes worksheet cells.
+' DESCRIPTION: Clears worksheet cells, including formatting, or deletes worksheet cells.
 ' INPUTS:      WS (Worksheet) - Worksheet to clear.
-'              DeleteCells (Boolean, Optional) - Deletes cells when True; otherwise clears contents.
+'              DeleteCells (Boolean, Optional) - Deletes cells when True; otherwise clears cells.
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Clear(ByVal WS As Worksheet, Optional DeleteCells As Boolean = False)

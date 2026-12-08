@@ -19,13 +19,20 @@ Function DictToJson(Byval Dict As Dictionary) As String
 	End If
 
 	Dim Key As Variant, result As String, Val As String, Item As Variant
+	Dim ObjectItem As Object
 	result = "{"
 	Dim ItemCount As Long
 
 	For Each Key In Dict.Keys
 		If ItemCount > 0 Then result = result & ","
-			Item = Dict(Key)
-			Val = JsonValue(Item)
+			If IsObject(Dict(Key)) Then
+				' Dictionary values may themselves be objects of different types.
+				Set ObjectItem = Dict(Key)
+				Val = JsonValue(ObjectItem)
+			Else
+				Item = Dict(Key)
+				Val = JsonValue(Item)
+			End If
 			result = result & """" & JsonEscape(CStr(Key)) & """:" & Val
 			ItemCount = ItemCount + 1
 		Next Key
@@ -61,9 +68,9 @@ Private Function JsonValue(Byval Value As Variant) As String
 		JsonValue = """" & JsonEscape(CStr(Value)) & """"
 	 Case vbBoolean
 		If Value Then
-			JsonValue = "True"
+			JsonValue = "true"
 		Else
-			JsonValue = "False"
+			JsonValue = "false"
 		End If
 	 Case vbDate
 		JsonValue = """" & Format$(CDate(Value), "yyyy-mm-dd") & "T" & _
@@ -213,7 +220,17 @@ Public Function TableToDictionary(Byval Tbl As ListObject, _
 			KeyData = Tbl.ListColumns(KeyColNameOrIndex).DataBodyRange.value
 			ValueData = Tbl.ListColumns(ValueColNameOrIndex).DataBodyRange.value
 
-			RowCount = UBound(KeyData, 1)
+			RowCount = Tbl.ListRows.Count
+			If RowCount = 1 Then
+				Dim SingleKey As Variant
+				Dim SingleValue As Variant
+				SingleKey = KeyData
+				SingleValue = ValueData
+				ReDim KeyData(1 To 1, 1 To 1)
+				ReDim ValueData(1 To 1, 1 To 1)
+				KeyData(1, 1) = SingleKey
+				ValueData(1, 1) = SingleValue
+			End If
 
 			' Loop through the rows To assemble the dictionary pairs
 			For i = 1 To RowCount

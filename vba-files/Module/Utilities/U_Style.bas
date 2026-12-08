@@ -50,20 +50,13 @@ Public Sub CreateBorders(ByVal DataRange As Range, Optional ByVal Weight As XlBo
 
 	' Apply internal cross gridlines
 	If Inside Then
-		Dim InnerBorderArray As Variant
-		InnerBorderArray = Array(xlInsideVertical, xlInsideHorizontal)
-
-		For Each side In InnerBorderArray
-			' Prevent runtime errors if the range is only a single cell (no interior exists)
-			On Error Resume Next
-			Call BorderOne(DataRange, side, Weight)
-			On Error GoTo 0
-		Next side
+		If DataRange.Columns.Count > 1 Then BorderOne DataRange, xlInsideVertical, Weight
+		If DataRange.Rows.Count > 1 Then BorderOne DataRange, xlInsideHorizontal, Weight
 	End If
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Formats the header row, labels blank columns, and filters the full range.
+' DESCRIPTION: Formats the header row and optionally labels and filters the full range.
 ' INPUTS:      R (Range) - Dataset range whose first row is the header.
 '              Filter (Boolean, Optional) - Whether to apply AutoFilter to the full range.
 ' RETURNS:     None.
@@ -77,31 +70,35 @@ Public Sub CreateHeader(ByVal R As Range, Optional ByVal Filter As Boolean = Tru
 	Dim HeaderRow As Range
 	Set HeaderRow = R.Rows(1) ' Targets the very first row of the provided dataset range
 
+	Dim col As Range
+	Dim i As Long
+	If Filter Then
+		For i = 1 To R.Columns.Count
+			Set col = R.Columns(i)
+			If IsError(col.Cells(1, 1).Value) Then
+				Error.Throw "CreateHeader found an error value in the header at " & col.Cells(1, 1).Address(False, False) & "."
+				Exit Sub
+			End If
+		Next i
+	End If
+
 	' Format headers with bold typography and a distinct medium underline accent
 	Call BorderOne(HeaderRow, xlEdgeBottom, xlMedium)
 	HeaderRow.Font.Bold = True
 
-	Dim targetWS As Worksheet
-	Set targetWS = R.Worksheet
-
-	' Safely turn off any active pre-existing data filter configurations
-	If targetWS.AutoFilterMode Then targetWS.AutoFilterMode = False
-
 	If Filter Then
-		Dim col As Range
-		Dim i As Long
+		Dim targetWS As Worksheet
+		Set targetWS = R.Worksheet
+		If targetWS.AutoFilterMode Then targetWS.AutoFilterMode = False
 
 		For i = 1 To R.Columns.Count
 			Set col = R.Columns(i)
-
-			If IsError(col.Cells(1, 1).Value) Then
-				Error.Throw "CreateHeader found an error value in the header at " & col.Cells(1, 1).Address(False, False) & "."
-				Exit Sub
-			ElseIf Trim$(CStr(col.Cells(1, 1).Value)) = "" Then
-				' Preserve the column data and use a filterable label instead of deleting worksheet columns.
-				col.Cells(1, 1).Value = "Column " & CStr(col.Column)
-			Else
-				col.Cells(1, 1).Value = Trim$(Replace(CStr(col.Cells(1, 1).Value), Chr(10), ""))
+			If Not col.Cells(1, 1).HasFormula Then
+				If Trim$(CStr(col.Cells(1, 1).Value)) = "" Then
+					col.Cells(1, 1).Value = "Column " & CStr(col.Column)
+				Else
+					col.Cells(1, 1).Value = Trim$(Replace(CStr(col.Cells(1, 1).Value), Chr(10), ""))
+				End If
 			End If
 		Next i
 

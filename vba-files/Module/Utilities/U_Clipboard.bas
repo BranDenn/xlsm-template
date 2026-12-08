@@ -22,6 +22,7 @@ Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByVal Destination As L
 
 Private Const CF_UNICODETEXT As Long = 13
 Private Const GMEM_MOVEABLE As Long = &H2
+Private Const GMEM_ZEROINIT As Long = &H40
 
 ' ==============================================================================
 ' DESCRIPTION: Sets the Windows clipboard to the supplied plain text.
@@ -45,22 +46,20 @@ Public Sub SetText(ByVal Text As String)
 		Err.Raise vbObjectError + 560, "U_Clipboard.SetText", "Clipboard text cannot contain embedded null characters."
 	End If
 
-	If Len(Text) > 0 Then
-		bufferSize = LenB(Text) + 2
-		hGlobalMemory = GlobalAlloc(GMEM_MOVEABLE, bufferSize)
-		If hGlobalMemory = 0 Then
-			Err.Raise vbObjectError + 540, "U_Clipboard.SetText", "Unable to allocate clipboard memory."
-		End If
-
-		pGlobalMemory = GlobalLock(hGlobalMemory)
-		If pGlobalMemory = 0 Then
-			Err.Raise vbObjectError + 541, "U_Clipboard.SetText", "Unable to lock clipboard memory."
-		End If
-
-		RtlMoveMemory pGlobalMemory, StrPtr(Text), bufferSize
-		GlobalUnlock hGlobalMemory
-		pGlobalMemory = 0
+	bufferSize = CLngPtr(LenB(Text)) + 2
+	hGlobalMemory = GlobalAlloc(GMEM_MOVEABLE Or GMEM_ZEROINIT, bufferSize)
+	If hGlobalMemory = 0 Then
+		Err.Raise vbObjectError + 540, "U_Clipboard.SetText", "Unable to allocate clipboard memory."
 	End If
+
+	pGlobalMemory = GlobalLock(hGlobalMemory)
+	If pGlobalMemory = 0 Then
+		Err.Raise vbObjectError + 541, "U_Clipboard.SetText", "Unable to lock clipboard memory."
+	End If
+
+	If Len(Text) > 0 Then RtlMoveMemory pGlobalMemory, StrPtr(Text), LenB(Text)
+	GlobalUnlock hGlobalMemory
+	pGlobalMemory = 0
 
 	If OpenClipboard(Application.hwnd) = 0 Then
 		Err.Raise vbObjectError + 542, "U_Clipboard.SetText", "Unable to open the Windows clipboard."
@@ -71,13 +70,10 @@ Public Sub SetText(ByVal Text As String)
 		Err.Raise vbObjectError + 543, "U_Clipboard.SetText", "Unable to clear the Windows clipboard."
 	End If
 
-	If hGlobalMemory <> 0 Then
-		If SetClipboardData(CF_UNICODETEXT, hGlobalMemory) = 0 Then
-			Err.Raise vbObjectError + 544, "U_Clipboard.SetText", "Unable to set Windows clipboard text."
-		End If
-
-		hGlobalMemory = 0
+	If SetClipboardData(CF_UNICODETEXT, hGlobalMemory) = 0 Then
+		Err.Raise vbObjectError + 544, "U_Clipboard.SetText", "Unable to set Windows clipboard text."
 	End If
+	hGlobalMemory = 0
 
 	If CloseClipboard() = 0 Then
 		Err.Raise vbObjectError + 545, "U_Clipboard.SetText", "Unable to close the Windows clipboard."

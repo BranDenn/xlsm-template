@@ -26,25 +26,30 @@ End Function
 ' INPUTS:      arr (Variant) - Array of values To inspect.
 '              target (Variant) - Value each element must match.
 ' RETURNS:     Boolean - True when all elements match; otherwise False.
+'              Raises an error if arr is not an allocated array.
 '==============================================================================
 Function Every(arr As Variant, target As Variant) As Boolean
+	If Not IsAllocated(arr) Then
+		Err.Raise vbObjectError + 535, "U_Array.Every", "arr must be an allocated array."
+	End If
+
 	Dim Item As Variant
 	Every = True ' Assume True Until proven otherwise
-	If Not IsAllocated(arr) Then Exit Function
 
 		For Each Item In arr
 			If Not ItemsMatch(Item, target, False) Then
 				Every = False
-			 Exit Function ' Short-circuit early
+				Exit Function ' Short-circuit early
 			End If
 		Next Item
 End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Checks whether an array contains the target value.
-' INPUTS:      arr (Variant) - Array of values To search.
+' INPUTS:      arr (Variant) - One-dimensional array with a nonnegative lower bound.
 '              target (Variant) - Value To find.
 ' RETURNS:     Boolean - True when the target is present; otherwise False.
+'              Raises an error for non-arrays, multiple dimensions, or negative bounds.
 '==============================================================================
 Function Includes(arr As Variant, target As Variant) As Boolean
 	Includes = FindIndex(arr, target) <> -1
@@ -52,27 +57,36 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Finds the index of the first matching array element.
-' INPUTS:      arr (Variant) - Array of values To search.
+' INPUTS:      arr (Variant) - One-dimensional array with a nonnegative lower bound.
 '              target (Variant) - Value To find.
-' RETURNS:     Long - Index of the first match, Or -1 when no match is found.
+' RETURNS:     Long - Index of the first match, or -1 for no match or an unallocated array.
+'              Raises an error for non-arrays, multiple dimensions, or negative bounds.
 '==============================================================================
 Function FindIndex(arr As Variant, target As Variant) As Long
-	Dim i As Long
+	If Not IsArray(arr) Then
+		Err.Raise vbObjectError + 607, "U_Array.FindIndex", "arr must be an array."
+	End If
 
-	' Default To -1 If Not found (standard convention)
 	FindIndex = -1
 	If Not IsAllocated(arr) Then Exit Function
-		If Not IsOneDimensionalArray(arr) Then
-			Error.Throw "FindIndex requires a one-dimensional array."
-		 Exit Function
-		End If
+	If Not IsOneDimensionalArray(arr) Then
+		Error.Throw "FindIndex requires a one-dimensional array."
+		Exit Function
+	End If
+	If LBound(arr) < 0 Then
+		Err.Raise vbObjectError + 608, "U_Array.FindIndex", "arr must have a nonnegative lower bound."
+	End If
 
-		For i = LBound(arr) To UBound(arr)
-			If ItemsMatch(arr(i), target, False) Then
-				FindIndex = i
-			 Exit Function ' Stop immediately on first match
-			End If
-		Next i
+	Dim LastIndex As Long: LastIndex = UBound(arr)
+	Dim i As Long
+	For i = LBound(arr) To LastIndex
+		If ItemsMatch(arr(i), target, False) Then
+			FindIndex = i
+			Exit Function
+		End If
+		' Avoid overflowing the loop counter when the upper bound is Long's maximum.
+		If i = LastIndex Then Exit For
+	Next i
 End Function
 
 ' ==============================================================================
@@ -83,7 +97,7 @@ End Function
 Public Function Unique(arr As Variant) As Variant
 	If Not IsAllocated(arr) Then
 		Unique = Array()
-	 Exit Function
+		Exit Function
 	End If
 
 	Dim dict As New Dictionary
@@ -103,10 +117,10 @@ End Function
 '              IgnoreCase (Boolean) - Whether string comparisons ignore Case.
 ' RETURNS:     Boolean - True when the values match.
 '==============================================================================
-Private Function ItemsMatch(Byval item As Variant, Byval target As Variant, Byval IgnoreCase As Boolean) As Boolean
+Private Function ItemsMatch(ByVal item As Variant, ByVal target As Variant, ByVal IgnoreCase As Boolean) As Boolean
 	If IsNull(item) Or IsNull(target) Then
 		ItemsMatch = IsNull(item) And IsNull(target)
-	 Exit Function
+		Exit Function
 	End If
 	If IsError(item) Or IsError(target) Then Exit Function
 
@@ -122,7 +136,7 @@ End Function
 ' INPUTS:      Values (Variant) - Array To inspect.
 ' RETURNS:     Boolean - True when Values is an allocated one-dimensional array.
 '==============================================================================
-Private Function IsOneDimensionalArray(Byval Values As Variant) As Boolean
+Private Function IsOneDimensionalArray(ByVal Values As Variant) As Boolean
 	If Not IsAllocated(Values) Then Exit Function
 
 		Dim SecondDimension As Long
@@ -140,7 +154,7 @@ End Function
 '              Criteria (CriteriaObj) - Conditions To apply To each value.
 ' RETURNS:     Variant - One-dimensional array With the original lower bound, Or Empty.
 '==============================================================================
-Public Function FilterValues(Byval Values As Variant, Byval Criteria As CriteriaObj) As Variant
+Public Function FilterValues(ByVal Values As Variant, ByVal Criteria As CriteriaObj) As Variant
 	If Not IsOneDimensionalArray(Values) Then
 		Err.Raise vbObjectError + 530, "U_Array.FilterValues", "Values must be an allocated one-dimensional array."
 	End If
@@ -176,7 +190,7 @@ End Function
 '              SkipRowsCount (Long, Optional) - Leading rows To preserve.
 ' RETURNS:     Variant - Two-dimensional array With original lower bounds, Or Empty.
 '==============================================================================
-Public Function FilterRows(Byval SourceArray As Variant, Byval Filters As FiltersObj, Optional Byval SkipRowsCount As Long = 0) As Variant
+Public Function FilterRows(ByVal SourceArray As Variant, ByVal Filters As FiltersObj, Optional ByVal SkipRowsCount As Long = 0) As Variant
 	If Not IsTwoDimensionalArray(SourceArray) Then
 		Err.Raise vbObjectError + 532, "U_Array.FilterRows", "SourceArray must be an allocated two-dimensional array."
 	End If
@@ -200,7 +214,7 @@ Public Function FilterRows(Byval SourceArray As Variant, Byval Filters As Filter
 		Dim ColumnIndex As Long
 		Dim MatchCount As Long
 		For RowIndex = FirstRow To LastRow
-			If CDbl(RowIndex) - CDbl(FirstRow) < SkipRowsCount Then
+			If CDbl(RowIndex) - CDbl(FirstRow) < CDbl(SkipRowsCount) Then
 				For ColumnIndex = FirstColumn To LastColumn
 					Buffer(RowIndex, ColumnIndex) = SourceArray(RowIndex, ColumnIndex)
 				Next ColumnIndex
@@ -250,54 +264,45 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Flattens a 2D array by joining non-empty values in each column.
-' INPUTS:      TwoDArray (Variant) - Two-dimensional array To flatten.
+' INPUTS:      TwoDArray (Variant) - Allocated two-dimensional array of scalar values.
 '              Delimiter (String, Optional) - Separator between joined values.
-' RETURNS:     Variant() - One combined string per input column.
+' RETURNS:     Variant() - One combined string per input column; raises an error
+'              for invalid dimensions, Null, error, object, or array elements.
 '==============================================================================
 Public Function Flatten2D(Byval TwoDArray As Variant, Optional Byval Delimiter As String = " ") As Variant()
+	If Not IsTwoDimensionalArray(TwoDArray) Then
+		Err.Raise vbObjectError + 536, "U_Array.Flatten2D", "TwoDArray must be an allocated two-dimensional array."
+	End If
+
 	Dim ResultArray() As Variant
-	Dim totalRows As Long
 	Dim totalCols As Long
 	Dim RowIdx As Long
 	Dim colIdx As Long
 	Dim CombinedValue As String
 	Dim ItemValue As String
 
-	' Check If the input is a valid array
-	If Not IsArray(TwoDArray) Then Exit Function
+	totalCols = UBound(TwoDArray, 2) - LBound(TwoDArray, 2) + 1
+	ReDim ResultArray(0 To totalCols - 1)
 
-		' Determine dimensions (assumes a standard 2D array)
-		On Error Resume Next
-		totalRows = UBound(TwoDArray, 1) - LBound(TwoDArray, 1) + 1
-		totalCols = UBound(TwoDArray, 2) - LBound(TwoDArray, 2) + 1
-		On Error Goto 0
+	For colIdx = LBound(TwoDArray, 2) To UBound(TwoDArray, 2)
+		CombinedValue = ""
+		For RowIdx = LBound(TwoDArray, 1) To UBound(TwoDArray, 1)
+			If IsNull(TwoDArray(RowIdx, colIdx)) Or IsError(TwoDArray(RowIdx, colIdx)) Or _
+				IsObject(TwoDArray(RowIdx, colIdx)) Or IsArray(TwoDArray(RowIdx, colIdx)) Then
+				Err.Raise vbObjectError + 537, "U_Array.Flatten2D", _
+					"Unsupported value at row " & RowIdx & ", column " & colIdx & "."
+			End If
+			ItemValue = Trim(CStr(TwoDArray(RowIdx, colIdx)))
+			If ItemValue <> "" Then
+				If CombinedValue = "" Then
+					CombinedValue = ItemValue
+				Else
+					CombinedValue = CombinedValue & Delimiter & ItemValue
+				End If
+			End If
+		Next RowIdx
+		ResultArray(colIdx - LBound(TwoDArray, 2)) = CombinedValue
+	Next colIdx
 
-			' Exit If the array is empty Or improperly dimensioned
-			If totalRows = 0 Or totalCols = 0 Then Exit Function
-
-				' Dimension the resulting 1D array To match the number of columns
-				ReDim ResultArray(0 To totalCols - 1)
-
-				' Loop through columns first, Then down the rows To concatenate vertically
-				For colIdx = LBound(TwoDArray, 2) To UBound(TwoDArray, 2)
-					CombinedValue = ""
-
-					For RowIdx = LBound(TwoDArray, 1) To UBound(TwoDArray, 1)
-						ItemValue = Trim(CStr(TwoDArray(RowIdx, colIdx)))
-
-						' Append the text If the cell isn't empty
-						If ItemValue <> "" Then
-							If CombinedValue = "" Then
-								CombinedValue = ItemValue
-							Else
-								CombinedValue = CombinedValue & Delimiter & ItemValue
-							End If
-						End If
-					Next RowIdx
-
-					' Map To the 0-indexed output array
-					ResultArray(colIdx - LBound(TwoDArray, 2)) = CombinedValue
-				Next colIdx
-
-				Flatten2D = ResultArray
+	Flatten2D = ResultArray
 End Function

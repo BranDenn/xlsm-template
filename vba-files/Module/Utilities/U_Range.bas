@@ -8,22 +8,34 @@
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Checks whether two ranges refer to the same worksheet cells.
+' DESCRIPTION: Checks whether two ranges have the same worksheet and address.
 ' INPUTS:      R1 (Range) - First range to compare.
 '              R2 (Range) - Second range to compare.
-' RETURNS:     Boolean - True when both ranges have the same external address.
+' RETURNS:     Boolean - True when both ranges have the same worksheet and address;
+'              False if either is Nothing.
 '==============================================================================
 Public Function SameRange(ByVal R1 As Range, ByVal R2 As Range) As Boolean
-	' External:=True captures the Workbook and Worksheet name for absolute accuracy
-	SameRange = (R1.Address(External:=True) = R2.Address(External:=True))
+	If R1 Is Nothing Then Exit Function
+	If R2 Is Nothing Then Exit Function
+
+	Dim WS1 As Worksheet: Set WS1 = R1.Worksheet
+	Dim WS2 As Worksheet: Set WS2 = R2.Worksheet
+	If Not WS1 Is WS2 Then Exit Function
+
+	SameRange = (R1.Address = R2.Address)
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Expands a starting cell to the detected data boundary.
-' INPUTS:      FirstCell (Range) - Top-left cell from which to find data.
-' RETURNS:     Range - Range spanning from the starting cell to the last cell.
+' DESCRIPTION: Returns the portion of the current region at or below and right of the starting cell.
+' INPUTS:      FirstCell (Range) - Range whose first cell starts the result.
+' RETURNS:     Range - Starting cell through the current region's bottom-right cell.
+'              Raises an error if FirstCell is Nothing or the worksheet is protected.
 '==============================================================================
 Public Function GetDataRange(ByVal FirstCell As Range) As Range
+	If FirstCell Is Nothing Then
+		Err.Raise vbObjectError + 605, "U_Range.GetDataRange", "FirstCell must not be Nothing."
+	End If
+
 	' Ensure only the first cell is selected
 	Set FirstCell = FirstCell.Cells(1, 1)
 
@@ -42,11 +54,16 @@ End Function
 ' DESCRIPTION: Returns the leading rows of a range as its header.
 ' INPUTS:      DataRange (Range) - Full range containing the dataset.
 '              RowAmount (Long, Optional) - Header row count; defaults to 1.
-' RETURNS:     Range - The leading rows selected as the header.
+' RETURNS:     Range - The leading rows selected as the header, or Nothing if DataRange is
+'              Nothing or RowAmount is less than 1. Raises an error for multiple areas.
 '==============================================================================
 Public Function GetHeaderRange(ByVal DataRange As Range, Optional ByVal RowAmount As Long = 1) As Range
 	' Check if the input range is valid
 	If DataRange Is Nothing Then Exit Function
+	If DataRange.Areas.Count <> 1 Then
+		Error.Throw "GetHeaderRange requires a contiguous data range.", "U_Range.GetHeaderRange"
+		Exit Function
+	End If
 
 	' Validate row amount to prevent out-of-bounds errors
 	If RowAmount < 1 Then Exit Function
@@ -60,18 +77,23 @@ End Function
 ' DESCRIPTION: Returns the body rows after skipping leading header rows.
 ' INPUTS:      DataRange (Range) - Full range containing the dataset.
 '              SkipRowAmount (Long, Optional) - Number of rows to skip; defaults to 1.
-' RETURNS:     Range - Remaining body rows, or Nothing when none remain.
+' RETURNS:     Range - Remaining body rows, or Nothing if DataRange is Nothing, SkipRowAmount
+'              is invalid, or no body rows remain. Raises an error for multiple areas.
 '==============================================================================
 Public Function GetBodyRange(ByVal DataRange As Range, Optional ByVal SkipRowAmount As Long = 1) As Range
 	' Check if the input range is valid
 	If DataRange Is Nothing Then Exit Function
+	If DataRange.Areas.Count <> 1 Then
+		Error.Throw "GetBodyRange requires a contiguous data range.", "U_Range.GetBodyRange"
+		Exit Function
+	End If
+	If SkipRowAmount < 0 Then Exit Function
 
 	Dim totalRows As Long
 	totalRows = DataRange.Rows.Count
 
 	' If the header amount equals or exceeds the total rows, there is no body data
 	If SkipRowAmount >= totalRows Then Exit Function
-	If SkipRowAmount < 0 Then SkipRowAmount = 0
 
 	' Calculate the remaining rows for the body
 	Dim BodyRows As Long
@@ -82,34 +104,17 @@ Public Function GetBodyRange(ByVal DataRange As Range, Optional ByVal SkipRowAmo
 End Function
 
 ' ==============================================================================
-' DESCRIPTION: Finds the bottom-right data cell relative to a starting cell.
-' INPUTS:      FirstCell (Range) - Starting cell defining the search area.
-' RETURNS:     Range - Bottom-right cell used as the data boundary.
+' DESCRIPTION: Finds the bottom-right cell of the starting cell's current region.
+' INPUTS:      FirstCell (Range) - Range whose first cell identifies the current region.
+' RETURNS:     Range - Bottom-right cell of the current region.
+'              Raises an error if FirstCell is Nothing or the worksheet is protected.
 '==============================================================================
 Public Function GetLastCell(ByVal FirstCell As Range) As Range
-	' Ensure only the first cell is selected
-	Set FirstCell = FirstCell.Cells(1, 1)
+	If FirstCell Is Nothing Then
+		Err.Raise vbObjectError + 606, "U_Range.GetLastCell", "FirstCell must not be Nothing."
+	End If
 
-	Dim WS As Worksheet
-	Set WS = FirstCell.Worksheet
-
-	' Find the furthest right column containing data in the starting row
-	Dim LastCol As Long
-	LastCol = WS.Cells(FirstCell.Row, WS.Columns.Count).End(xlToLeft).Column
-	If LastCol < FirstCell.Column Then LastCol = FirstCell.Column
-
-	Dim CLastRow As Long
-	Dim LastRow As Long
-	Dim i As Long ' Declared loop counter
-
-	' Scan through each column to find the absolute lowest data row
-	For i = FirstCell.Column To LastCol
-		CLastRow = WS.Cells(WS.Rows.Count, i).End(xlUp).Row
-		If CLastRow > LastRow Then LastRow = CLastRow
-	Next i
-
-	' Fallback to avoid shrinking above the starting row index
-	If LastRow < FirstCell.Row Then LastRow = FirstCell.Row
-
-	Set GetLastCell = WS.Cells(LastRow, LastCol)
+	Dim Region As Range
+	Set Region = FirstCell.Cells(1, 1).CurrentRegion
+	Set GetLastCell = Region.Cells(Region.Rows.Count, Region.Columns.Count)
 End Function

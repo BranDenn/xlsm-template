@@ -8,24 +8,44 @@
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Resizes an Excel table, using a row-add workaround for zero or one.
+' DESCRIPTION: Resizes an Excel table and optionally clears former data cells.
 ' INPUTS:      myTable (ListObject) - Table to resize.
-'              targetRows (Long) - Requested number of data rows.
+'              targetRows (Long) - Requested positive number of data rows.
+'              DeleteOutside (Boolean, Optional) - Clear former data cells outside
+'              the resized table; defaults to True.
 ' RETURNS:     None.
 '==============================================================================
-Public Sub ResizeTableRows(ByVal myTable As ListObject, ByVal targetRows As Long)
-	' Guard clause to prevent object runtime crash
+Public Sub ResizeTableRows(ByVal myTable As ListObject, ByVal targetRows As Long, Optional ByVal DeleteOutside As Boolean = True)
 	If myTable Is Nothing Then Error.Throw "ResizeTableRows: Table reference object does not exist."
+	If targetRows <= 0 Then Error.Throw "ResizeTableRows: targetRows must be greater than zero."
+	If myTable.HeaderRowRange Is Nothing Then Error.Throw "ResizeTableRows requires visible table headers."
 
-	If targetRows > 1 Then
-		' Resize starting from header down to target row count (+1 to accommodate headers)
-		Dim newRange As Range
-		Set newRange = myTable.HeaderRowRange.Cells(1, 1).Resize(targetRows + 1, myTable.ListColumns.Count)
+	Dim WS As Worksheet: Set WS = myTable.Parent
+	Dim maxRows As Long: maxRows = WS.Rows.Count - myTable.HeaderRowRange.Row
+	If myTable.ShowTotals Then maxRows = maxRows - 1
+	If targetRows > maxRows Then Error.Throw "ResizeTableRows: targetRows exceeds the available worksheet rows."
 
-		myTable.Resize newRange
-	Else
-		' Adding a ListRow forces Excel to materialize the table body when resizing from zero fails.
-		myTable.ListRows.Add
+	Dim oldRows As Long: oldRows = myTable.ListRows.Count
+	Dim oldData As Range
+	If oldRows > 0 Then Set oldData = myTable.DataBodyRange
+
+	Dim totalRows As Long: totalRows = targetRows + 1
+	If myTable.ShowTotals Then totalRows = totalRows + 1
+	Dim newRange As Range
+	Set newRange = myTable.HeaderRowRange.Cells(1, 1).Resize(totalRows, myTable.ListColumns.Count)
+	myTable.Resize newRange
+
+	If myTable.ListRows.Count <> targetRows Then
+		Err.Raise vbObjectError + 600, "U_Table.ResizeTableRows", "Excel could not resize the table to the requested row count."
+	End If
+
+	If DeleteOutside And targetRows < oldRows Then
+		Dim firstOutsideRow As Long: firstOutsideRow = myTable.Range.Row + myTable.Range.Rows.Count
+		Dim lastOldRow As Long: lastOldRow = oldData.Row + oldData.Rows.Count - 1
+		If firstOutsideRow <= lastOldRow Then
+			WS.Range(WS.Cells(firstOutsideRow, oldData.Column), _
+				WS.Cells(lastOldRow, oldData.Column + oldData.Columns.Count - 1)).ClearContents
+		End If
 	End If
 End Sub
 
@@ -35,6 +55,7 @@ End Sub
 ' RETURNS:     None.
 '==============================================================================
 Public Sub ClearTable(ByVal Table As ListObject)
+	If Table Is Nothing Then Error.Throw "ClearTable: Table reference object does not exist."
 	If Table.ListRows.Count > 0 Then Table.DataBodyRange.Delete
 End Sub
 

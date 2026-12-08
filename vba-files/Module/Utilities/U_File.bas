@@ -19,11 +19,15 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Finds the path of the newest modified file in a directory.
-' INPUTS:      DirPath (String) - Directory path to scan.
+' INPUTS:      DirPath (String) - Nonblank directory path to scan.
 '              FindString (String, Optional) - File pattern; defaults to "*.*".
 ' RETURNS:     String - Full path of the newest matching file, or blank if none.
 '==============================================================================
 Public Function GetLatestFileInDirectory(ByVal DirPath As String, Optional ByVal FindString As String) As String
+	If Trim$(DirPath) = "" Then
+		Err.Raise vbObjectError + 599, "U_File.GetLatestFileInDirectory", "DirPath must not be blank."
+	End If
+
 	Dim FileName As String, LatestFile As String
 	Dim LatestDate As Date, FileDate As Date
 

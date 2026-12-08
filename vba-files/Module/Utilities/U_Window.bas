@@ -39,7 +39,7 @@ Private Type MonitorSearch
 	Result As LongPtr
 End Type
 
-Private Declare PtrSafe Function FindWindow Lib "user32" Alias "FindWindowA" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
+Private Declare PtrSafe Function FindWindow Lib "user32" Alias "FindWindowW" (ByVal lpClassName As LongPtr, ByVal lpWindowName As LongPtr) As LongPtr
 Private Declare PtrSafe Function SetForegroundWindow Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongPtr, ByRef Rect As WindowRect) As Long
@@ -91,7 +91,7 @@ End Sub
 Public Sub FocusWindow(WindowTitle As String)
 	' Attempt to bring the specified window to the foreground
 	Dim hwnd As LongPtr
-	hwnd = FindWindow(vbNullString, WindowTitle)
+	hwnd = FindWindow(0, StrPtr(WindowTitle))
 
 	If hwnd = 0 Then
 		Err.Raise vbObjectError + 558, "U_Window.FocusWindow", "No window was found with the supplied title."

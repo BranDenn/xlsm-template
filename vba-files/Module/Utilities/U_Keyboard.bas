@@ -10,6 +10,8 @@ Option Explicit
 Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 Private Declare PtrSafe Function VkKeyScanW Lib "user32" (ByVal ch As Integer) As Integer
 Private Declare PtrSafe Function SendInput Lib "user32.dll" (ByVal nInputs As Long, pInputs As Any, ByVal cbSize As Long) As Long
+Private Declare PtrSafe Function GetClipboardSequenceNumber Lib "user32" () As Long
+Private Declare PtrSafe Function IsClipboardFormatAvailable Lib "user32" (ByVal wFormat As Long) As Long
 
 ' Event data is serialized to the Windows INPUT layout in SendKeyboardEvents.
 Private Type KEYBDINPUT
@@ -62,6 +64,7 @@ Private Const KEYEVENTF_KEYDOWN As Long = &H0
 Private Const KEYEVENTF_KEYUP As Long = &H2
 Private Const KEYEVENTF_EXTENDEDKEY As Long = &H1
 Private Const KEYEVENTF_UNICODE As Long = &H4
+Private Const CF_UNICODETEXT As Long = 13
 
 ' ==============================================================================
 ' DESCRIPTION: Sends a key, navigation key, or Unicode text to the active window.
@@ -340,6 +343,7 @@ Private Sub SendKeyboardEvents(ByRef Events() As KEYEVENT, ByVal EventCount As L
 	Dim virtualKey As Long
 	Dim scanCode As Long
 
+	' The serialized INPUT buffer must fit in a Long-sized byte array on x64.
 	If EventCount <= 0 Or EventCount > 2147483647 \ 40 Then
 		Err.Raise vbObjectError + 554, "U_Keyboard.SendKeyboardEvents", "Invalid keyboard event count."
 	End If
@@ -375,11 +379,75 @@ Private Sub SendKeyboardEvents(ByRef Events() As KEYEVENT, ByVal EventCount As L
 			Events(LBound(Events) + eventIndex).ki.dwFlags
 	Next eventIndex
 
-	If SendInput(EventCount, inputBuffer(0), inputSize) <> EventCount Then
+	Dim sentCount As Long
+	sentCount = SendInput(EventCount, inputBuffer(0), inputSize)
+	If sentCount <> EventCount Then
+		If Not ReleaseAcceptedKeys(Events, sentCount, inputBuffer, inputSize, unionOffset) Then
+			Err.Raise vbObjectError + 556, "U_Keyboard.SendKeyboardEvents", _
+				"Windows did not accept all keyboard input events and a key release failed."
+		End If
 		Err.Raise vbObjectError + 556, "U_Keyboard.SendKeyboardEvents", _
 			"Windows did not accept all keyboard input events."
 	End If
 End Sub
+
+' ==============================================================================
+' DESCRIPTION: Releases keys left down by a partially accepted input sequence.
+' INPUTS:      Events (KEYEVENT()) - Original keyboard events.
+'              SentCount (Long) - Number of events accepted by Windows.
+'              Buffer (Byte()) - Serialized original events.
+'              InputSize (Long) - Size of one Windows INPUT structure.
+'              UnionOffset (Long) - Offset of the keyboard union in INPUT.
+' RETURNS:     Boolean - True when every required release was accepted.
+'==============================================================================
+Private Function ReleaseAcceptedKeys(ByRef Events() As KEYEVENT, ByVal SentCount As Long, _
+	ByRef Buffer() As Byte, ByVal InputSize As Long, ByVal UnionOffset As Long) As Boolean
+	ReleaseAcceptedKeys = True
+	If SentCount = 0 Then Exit Function
+
+	Dim held() As Long
+	ReDim held(0 To SentCount - 1)
+	Dim heldCount As Long
+	Dim i As Long
+	Dim j As Long
+	Dim k As Long
+	Dim eventIndex As Long
+	Dim heldIndex As Long
+
+	For i = 0 To SentCount - 1
+		eventIndex = LBound(Events) + i
+		For j = 0 To heldCount - 1
+			heldIndex = LBound(Events) + held(j)
+			If Events(eventIndex).ki.wVk = Events(heldIndex).ki.wVk And _
+				Events(eventIndex).ki.wScan = Events(heldIndex).ki.wScan And _
+				(Events(eventIndex).ki.dwFlags And (KEYEVENTF_UNICODE Or KEYEVENTF_EXTENDEDKEY)) = _
+				(Events(heldIndex).ki.dwFlags And (KEYEVENTF_UNICODE Or KEYEVENTF_EXTENDEDKEY)) Then Exit For
+		Next j
+
+		If (Events(eventIndex).ki.dwFlags And KEYEVENTF_KEYUP) = 0 Then
+			If j = heldCount Then
+				held(heldCount) = i
+				heldCount = heldCount + 1
+			End If
+		ElseIf j < heldCount Then
+			For k = j To heldCount - 2
+				held(k) = held(k + 1)
+			Next k
+			heldCount = heldCount - 1
+		End If
+	Next i
+
+	Dim releaseBuffer() As Byte
+	ReDim releaseBuffer(0 To InputSize - 1)
+	For i = heldCount - 1 To 0 Step -1
+		For j = 0 To InputSize - 1
+			releaseBuffer(j) = Buffer(held(i) * InputSize + j)
+		Next j
+		WriteLongBytes releaseBuffer, UnionOffset + 4, _
+			Events(LBound(Events) + held(i)).ki.dwFlags Or KEYEVENTF_KEYUP
+		If SendInput(1, releaseBuffer(0), InputSize) <> 1 Then ReleaseAcceptedKeys = False
+	Next i
+End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Writes a 32-bit value into a byte buffer in Windows byte order.
@@ -423,12 +491,17 @@ End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Selects and copies a fixed-width text segment from the active window.
-' INPUTS:      width (Long) - Number of characters to select and copy.
-' RETURNS:     String - Copied text, or an empty string when no text is captured.
+'              Copying replaces the clipboard contents.
+' INPUTS:      width (Long) - Positive number of characters to select and copy.
+' RETURNS:     String - Copied text; raises an error if copying times out or is not text.
 '==============================================================================
 Public Function GetText(width As Long) As String
 	Const CLIPBOARD_TIMEOUT_SECONDS As Double = 0.5
 	Const CLIPBOARD_POLL_INTERVAL_MS As Long = 10
+	Const MAX_INPUT_BUFFER_BYTES As Long = 2147483647
+	Const MAX_INPUT_SIZE As Long = 40
+	Const FIXED_INPUT_COUNT As Long = 6
+	Const INPUTS_PER_CHARACTER As Long = 2
 	Dim totalInputs As Long
 	Dim inputList() As KEYEVENT
 	Dim idx As Long
@@ -436,12 +509,20 @@ Public Function GetText(width As Long) As String
 	Dim startTime As Double
 	Dim elapsedTime As Double
 	Dim clipText As String
+	Dim initialSequence As Long
+	Dim currentSequence As Long
 
-	If width <= 0 Then Exit Function
+	' Two events per character plus six fixed events must fit a Long-sized
+	' buffer using the largest Windows INPUT size (40 bytes on x64).
+	If width <= 0 Or width > (MAX_INPUT_BUFFER_BYTES \ MAX_INPUT_SIZE - FIXED_INPUT_COUNT) \ INPUTS_PER_CHARACTER Then
+		Err.Raise vbObjectError + 601, "U_Keyboard.GetText", "width is outside the supported range."
+	End If
+	initialSequence = GetClipboardSequenceNumber()
+	If initialSequence = 0 Then
+		Err.Raise vbObjectError + 602, "U_Keyboard.GetText", "Unable to read the clipboard sequence number."
+	End If
 
-	U_Clipboard.SetText vbNullString
-
-	totalInputs = 1 + (width * 2) + 1 + 4
+	totalInputs = FIXED_INPUT_COUNT + width * INPUTS_PER_CHARACTER
 	ReDim inputList(0 To totalInputs - 1)
 	idx = 0
 
@@ -491,8 +572,22 @@ Public Function GetText(width As Long) As String
 
 	startTime = Timer
 	Do
-		If TryGetClipboardText(clipText) Then
-			If Len(clipText) > 0 Then Exit Do
+		currentSequence = GetClipboardSequenceNumber()
+		If currentSequence = 0 Then
+			Err.Raise vbObjectError + 602, "U_Keyboard.GetText", "Unable to read the clipboard sequence number."
+		End If
+		If currentSequence <> initialSequence Then
+			If TryGetClipboardText(clipText) Then
+				Dim hasText As Boolean
+				hasText = (IsClipboardFormatAvailable(CF_UNICODETEXT) <> 0)
+				If GetClipboardSequenceNumber() = currentSequence Then
+					If Not hasText Then
+						Err.Raise vbObjectError + 603, "U_Keyboard.GetText", "The copied clipboard content is not text."
+					End If
+					GetText = clipText
+					Exit Function
+				End If
+			End If
 		End If
 
 		elapsedTime = Timer - startTime
@@ -503,5 +598,5 @@ Public Function GetText(width As Long) As String
 		DoEvents
 	Loop
 
-	GetText = clipText
+	Err.Raise vbObjectError + 604, "U_Keyboard.GetText", "Timed out waiting for copied text."
 End Function

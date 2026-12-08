@@ -8,11 +8,12 @@
 Option Explicit
 
 ' ==============================================================================
-' DESCRIPTION: Reads worksheet values from an external workbook.
+' DESCRIPTION: Reads worksheet values from an external workbook's current region.
 ' INPUTS:      FilePath (String) - Path of the workbook to open.
 '              FirstAddress (String) - Top-left cell address of the data.
 '              SheetName (String, Optional) - Worksheet name; blank uses the active sheet.
-' RETURNS:     Variant - Two-dimensional array containing the worksheet values.
+' RETURNS:     Variant - Two-dimensional array starting at FirstAddress and ending at
+'              the current region's bottom-right cell. Protected sheets cannot be read.
 '==============================================================================
 Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAddress As String, Optional ByVal SheetName As String = "") As Variant
 	Dim WB As Workbook
@@ -22,9 +23,16 @@ Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAd
 	Dim ErrorNumber As Long
 	Dim ErrorSource As String
 	Dim ErrorDescription As String
+	Dim PreviousSecurity As MsoAutomationSecurity
+	Dim SecurityChanged As Boolean
 
 	On Error GoTo ErrorHandler
-	Set WB = Workbooks.Open(FileName:=FilePath, ReadOnly:=True, CorruptLoad:=xlRepairFile) ' Opened as ReadOnly for safety
+	PreviousSecurity = Application.AutomationSecurity
+	Application.AutomationSecurity = msoAutomationSecurityForceDisable
+	SecurityChanged = True
+	Set WB = Workbooks.Open(FileName:=FilePath, ReadOnly:=True, CorruptLoad:=xlRepairFile)
+	Application.AutomationSecurity = PreviousSecurity
+	SecurityChanged = False
 
 	If SheetName = "" Then
 		Set TargetSheet = WB.ActiveSheet
@@ -34,7 +42,7 @@ Public Function GetWorksheetDataFromFile(ByVal FilePath As String, ByVal FirstAd
 
 	If TargetSheet.FilterMode Then TargetSheet.ShowAllData
 
-	' Dynamically track down the data range
+	' The current region ends at fully blank rows or columns and requires an unprotected sheet.
 	Set TotalRange = U_Range.GetDataRange(TargetSheet.Range(FirstAddress))
 
 	If TotalRange.Cells.CountLarge = 1 Then
@@ -56,7 +64,14 @@ ErrorHandler:
 	ErrorDescription = Err.Description
 
 	On Error Resume Next
+	If SecurityChanged Then
+		Err.Clear
+		Application.AutomationSecurity = PreviousSecurity
+		If Err.Number <> 0 Then ErrorDescription = ErrorDescription & " Could not restore automation security: " & Err.Description
+	End If
+	Err.Clear
 	If Not WB Is Nothing Then WB.Close SaveChanges:=False
+	If Err.Number <> 0 Then ErrorDescription = ErrorDescription & " Could not close the opened workbook: " & Err.Description
 	Set WB = Nothing
 	On Error GoTo 0
 	Err.Raise ErrorNumber, ErrorSource, ErrorDescription
