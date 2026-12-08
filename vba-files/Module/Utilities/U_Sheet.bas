@@ -21,14 +21,14 @@ Public Function ThisWB() As Workbook: Set ThisWB = ThisWorkbook: End Function
 ' RETURNS:     Boolean - True when the worksheet exists; otherwise False.
 '==============================================================================
 Public Function SheetExists(SheetName As String, Optional WB As Workbook) As Boolean
-    If WB Is Nothing Then Set WB = ThisWB
+	If WB Is Nothing Then Set WB = ThisWB
 
-    Dim TargetSheet As Worksheet
-    On Error Resume Next
-    Set TargetSheet = WB.Worksheets(SheetName)
-    On Error GoTo 0
+	Dim TargetSheet As Worksheet
+	On Error Resume Next
+	Set TargetSheet = WB.Worksheets(SheetName)
+	On Error GoTo 0
 
-    SheetExists = Not TargetSheet Is Nothing
+	SheetExists = Not TargetSheet Is Nothing
 End Function
 
 ' ==============================================================================
@@ -38,14 +38,14 @@ End Function
 ' RETURNS:     Boolean - True when the range resolves; otherwise False.
 '==============================================================================
 Public Function RangeExists(Sheet As Worksheet, RangeName As String) As Boolean
-    If Sheet Is Nothing Then Exit Function
+	If Sheet Is Nothing Then Exit Function
 
-    Dim TargetRange As Range
-    On Error Resume Next
-    Set TargetRange = Sheet.Range(RangeName)
-    On Error GoTo 0
+	Dim TargetRange As Range
+	On Error Resume Next
+	Set TargetRange = Sheet.Range(RangeName)
+	On Error GoTo 0
 
-    RangeExists = Not TargetRange Is Nothing
+	RangeExists = Not TargetRange Is Nothing
 End Function
 
 ' ==============================================================================
@@ -55,14 +55,14 @@ End Function
 ' RETURNS:     Boolean - True when the table exists; otherwise False.
 '==============================================================================
 Public Function TableExists(Sheet As Worksheet, TableName As String) As Boolean
-    If Sheet Is Nothing Then Exit Function
+	If Sheet Is Nothing Then Exit Function
 
-    Dim TargetTable As ListObject
-    On Error Resume Next
-    Set TargetTable = Sheet.ListObjects(TableName)
-    On Error GoTo 0
+	Dim TargetTable As ListObject
+	On Error Resume Next
+	Set TargetTable = Sheet.ListObjects(TableName)
+	On Error GoTo 0
 
-    TableExists = Not TargetTable Is Nothing
+	TableExists = Not TargetTable Is Nothing
 End Function
 
 ' ==============================================================================
@@ -72,14 +72,14 @@ End Function
 ' RETURNS:     Boolean - True when the PivotTable exists; otherwise False.
 '==============================================================================
 Public Function PivotExists(Sheet As Worksheet, PivotTableName As String) As Boolean
-    If Sheet Is Nothing Then Exit Function
+	If Sheet Is Nothing Then Exit Function
 
-    Dim TargetPivot As PivotTable
-    On Error Resume Next
-    Set TargetPivot = Sheet.PivotTables(PivotTableName)
-    On Error GoTo 0
+	Dim TargetPivot As PivotTable
+	On Error Resume Next
+	Set TargetPivot = Sheet.PivotTables(PivotTableName)
+	On Error GoTo 0
 
-    PivotExists = Not TargetPivot Is Nothing
+	PivotExists = Not TargetPivot Is Nothing
 End Function
 
 ' ==============================================================================
@@ -89,14 +89,14 @@ End Function
 ' RETURNS:     Boolean - True when the chart exists; otherwise False.
 '==============================================================================
 Public Function ChartExists(Sheet As Worksheet, ChartName As String) As Boolean
-    If Sheet Is Nothing Then Exit Function
+	If Sheet Is Nothing Then Exit Function
 
-    Dim TargetChart As ChartObject
-    On Error Resume Next
-    Set TargetChart = Sheet.ChartObjects(ChartName)
-    On Error GoTo 0
+	Dim TargetChart As ChartObject
+	On Error Resume Next
+	Set TargetChart = Sheet.ChartObjects(ChartName)
+	On Error GoTo 0
 
-    ChartExists = Not TargetChart Is Nothing
+	ChartExists = Not TargetChart Is Nothing
 End Function
 
 ' ==============================================================================
@@ -106,12 +106,12 @@ End Function
 ' RETURNS:     Worksheet - The matching worksheet.
 '==============================================================================
 Public Function GetSheet(SheetName As String, Optional WB As Workbook) As Worksheet:
-    If WB Is Nothing Then Set WB = ThisWB
-    If Not SheetExists(SheetName, WB) Then
-        Error.Throw "The sheet """ & SheetName & """ does not exist in the specified workbook."
-    End If
+	If WB Is Nothing Then Set WB = ThisWB
+	If Not SheetExists(SheetName, WB) Then
+		Error.Throw "The sheet """ & SheetName & """ does not exist in the specified workbook."
+	End If
 
-    Set GetSheet = WB.Worksheets(SheetName)
+	Set GetSheet = WB.Worksheets(SheetName)
 End Function
 
 ' ==============================================================================
@@ -121,14 +121,14 @@ End Function
 ' RETURNS:     Range - The resolved range.
 '==============================================================================
 Public Function GetRange(Sheet As Worksheet, RangeName As String) As Range:
-    If Sheet Is Nothing Then
-        Error.Throw "Cannot retrieve range """ & RangeName & """ because the worksheet reference is Nothing."
-    End If
-    If Not RangeExists(Sheet, RangeName) Then
-        Error.Throw "The range """ & RangeName & """ does not exist on sheet """ & Sheet.Name & """."
-    End If
+	If Sheet Is Nothing Then
+		Error.Throw "Cannot retrieve range """ & RangeName & """ because the worksheet reference is Nothing."
+	End If
+	If Not RangeExists(Sheet, RangeName) Then
+		Error.Throw "The range """ & RangeName & """ does not exist on sheet """ & Sheet.Name & """."
+	End If
 
-    Set GetRange = Sheet.Range(RangeName)
+	Set GetRange = Sheet.Range(RangeName)
 End Function
 
 ' ==============================================================================
@@ -138,14 +138,14 @@ End Function
 ' RETURNS:     ListObject - The matching table.
 '==============================================================================
 Public Function GetTable(Sheet As Worksheet, TableName As String) As ListObject
-    If Sheet Is Nothing Then
-        Error.Throw "Cannot retrieve table """ & TableName & """ because the worksheet reference is Nothing."
-    End If
-    If Not TableExists(Sheet, TableName) Then
-        Error.Throw "The table """ & TableName & """ does not exist on sheet """ & Sheet.Name & """."
-    End If
+	If Sheet Is Nothing Then
+		Error.Throw "Cannot retrieve table """ & TableName & """ because the worksheet reference is Nothing."
+	End If
+	If Not TableExists(Sheet, TableName) Then
+		Error.Throw "The table """ & TableName & """ does not exist on sheet """ & Sheet.Name & """."
+	End If
 
-    Set GetTable = Sheet.ListObjects(TableName)
+	Set GetTable = Sheet.ListObjects(TableName)
 End Function
 
 ' ==============================================================================
@@ -155,14 +155,14 @@ End Function
 ' RETURNS:     PivotTable - The matching PivotTable.
 '==============================================================================
 Public Function GetPivot(Sheet As Worksheet, PivotTableName As String) As PivotTable
-    If Sheet Is Nothing Then
-        Error.Throw "Cannot retrieve PivotTable """ & PivotTableName & """ because the worksheet reference is Nothing."
-    End If
-    If Not PivotExists(Sheet, PivotTableName) Then
-        Error.Throw "The pivot table """ & PivotTableName & """ does not exist on sheet """ & Sheet.Name & """."
-    End If
+	If Sheet Is Nothing Then
+		Error.Throw "Cannot retrieve PivotTable """ & PivotTableName & """ because the worksheet reference is Nothing."
+	End If
+	If Not PivotExists(Sheet, PivotTableName) Then
+		Error.Throw "The pivot table """ & PivotTableName & """ does not exist on sheet """ & Sheet.Name & """."
+	End If
 
-    Set GetPivot = Sheet.PivotTables(PivotTableName)
+	Set GetPivot = Sheet.PivotTables(PivotTableName)
 End Function
 
 ' ==============================================================================
@@ -172,14 +172,14 @@ End Function
 ' RETURNS:     ChartObject - The matching chart object.
 '==============================================================================
 Public Function GetChart(Sheet As Worksheet, ChartName As String) As ChartObject
-    If Sheet Is Nothing Then
-        Error.Throw "Cannot retrieve chart """ & ChartName & """ because the worksheet reference is Nothing."
-    End If
-    If Not ChartExists(Sheet, ChartName) Then
-        Error.Throw "The chart """ & ChartName & """ does not exist on sheet """ & Sheet.Name & """."
-    End If
+	If Sheet Is Nothing Then
+		Error.Throw "Cannot retrieve chart """ & ChartName & """ because the worksheet reference is Nothing."
+	End If
+	If Not ChartExists(Sheet, ChartName) Then
+		Error.Throw "The chart """ & ChartName & """ does not exist on sheet """ & Sheet.Name & """."
+	End If
 
-    Set GetChart = Sheet.ChartObjects(ChartName)
+	Set GetChart = Sheet.ChartObjects(ChartName)
 End Function
 
 ' ==============================================================================
@@ -188,9 +188,9 @@ End Function
 ' RETURNS:     Boolean - True when the user confirms; otherwise False.
 '==============================================================================
 Public Function ConfirmClear(Title As String) As Boolean
-    Dim Answer As Long
-    Answer = MsgBox("Are you sure you want to clear '" & Title & "' sheet?", vbYesNo + vbExclamation, "Confirm Clear of '" & Title & "' sheet")
-    If Answer = vbYes Then ConfirmClear = True
+	Dim Answer As Long
+	Answer = MsgBox("Are you sure you want to clear '" & Title & "' sheet?", vbYesNo + vbExclamation, "Confirm Clear of '" & Title & "' sheet")
+	If Answer = vbYes Then ConfirmClear = True
 End Function
 
 ' ==============================================================================
@@ -200,10 +200,10 @@ End Function
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Clear(ByVal WS As Worksheet, Optional DeleteCells As Boolean = False)
-    If WS.FilterMode Then WS.ShowAllData
-    If DeleteCells Then
-        WS.Cells.Delete
-    Else
-        WS.Cells.Clear
-    End If
+	If WS.FilterMode Then WS.ShowAllData
+	If DeleteCells Then
+		WS.Cells.Delete
+	Else
+		WS.Cells.Clear
+	End If
 End Sub

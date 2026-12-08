@@ -7,12 +7,12 @@ the repository `AGENTS.md` for contributor and agent instructions.
 ## Folders
 
 - `Module/Utilities/` contains shared helper code. Files are grouped by purpose:
-  arrays, data, dictionaries, errors, files, filters, notes, ranges, sheets,
-  styles, tables, and time.
+  arrays, data, dictionaries, errors, files, filters, mouse input, notes,
+  ranges, sheets, styles, tables, and time.
 - `Module/Worksheets/` contains sheet-specific accessors and code, such as
   `Main` and `Settings`.
 - `Class/` contains class modules that encapsulate state and behavior, including
-  `ErrorObj`, `MetricObj`, `CriteriaObj`, and `FiltersObj`.
+  `ErrorObj`, `MetricObj`, `CriteriaObj`, `FiltersObj`, and `NoteObj`.
 - `Form/` is the location for UserForms (`.frm`) and their companion `.frx`
   files. Keep the `.gitkeep` placeholder until the folder has tracked content.
 - `Document/` is the location for workbook and worksheet code-behind. Keep the
@@ -57,6 +57,36 @@ write `None.` when a field does not apply.
 Keep comments current and focused on behavior rather than repeating
 implementation details. Use `Option Explicit` in code modules and follow
 existing formatting and naming conventions.
+
+## Notes
+
+Use `NoteObj` to reuse formatting for legacy Excel notes:
+
+```vb
+Dim note As New NoteObj
+note.Padding = 10
+note.Width = 250
+note.Add Range("A1"), "First note"
+note.Add Range("A2"), "Another note"
+```
+
+Defaults are a width of 232 points, padding of 8 points on each side, a white
+background, a black 1-point border, and black 11-point Calibri text. Set
+`BackgroundColor`, `BorderColor`, `BorderWeight`, `FontName`, `FontSize`,
+`FontBold`, and `FontColor` to customize these values. Colors are RGB values;
+width, padding, font size, and border weight are in points.
+
+`Add` replaces an existing legacy note on the single target cell. Height is
+measured for wrapped text at the configured width, including padding. Excel
+uses a temporary textbox on the target worksheet for measurement; failures
+are raised to the caller. A worksheet that disallows adding shapes cannot be
+used. Invalid dimensions, font settings, colors, or target ranges raise an
+error. This replaces the former `U_Note.AddNote` procedure; migrate callers
+to `NoteObj.Add`, whose padding defaults to 8 points and height is automatic.
+
+Import `tests/NoteTests.bas` alongside `NoteObj` and run
+`RunNoteTests` in Excel. Inspect notes visually as well, especially for long
+words and unusual fonts, because textbox and legacy note rendering can differ.
 
 ## Filtering arrays
 
@@ -126,6 +156,79 @@ empty-result, and validation behavior follow the rules above.
 The focused checks in `tests/ArrayFilterTests.bas` can be imported into a
 Windows Excel workbook with the source modules and run using
 `RunArrayFilterTests`.
+
+## Mouse automation
+
+Use `U_Window.FocusWindow` and `U_Window.GetFocusedWindow` to select a window,
+then move the cursor relative to its outer rectangle and click:
+
+```vb
+U_Window.FocusWindow "Exact window title"
+Dim targetWindow As LongPtr
+targetWindow = U_Window.GetFocusedWindow()
+
+U_Mouse.MoveToWindow targetWindow, 100, 150
+U_Mouse.LeftClick
+```
+
+`MoveToWindow` uses zero-based offsets from the rectangle returned by
+`GetWindowRect`, including the title bar, borders, and potentially invisible
+resize borders. It rejects coordinates outside that rectangle and minimized
+or invisible windows. `RightClick` and `DoubleClick` also act at the current
+cursor position. Mouse input is sent to whatever is actually under the cursor;
+these procedures do not activate the window or check for overlapping windows.
+Make sure the target is unobscured and test coordinates carefully. Display
+scaling, window size, and Windows DPI virtualization can affect coordinates.
+Windows may block injected input to an application running at a higher
+integrity level; failures raise errors.
+
+To move without a window, use `U_Mouse.Move 100, 150` for a position relative
+to the full bounds of the monitor containing the cursor. Pass an optional
+zero-based monitor index as the third argument to select another monitor:
+`U_Mouse.Move 100, 150, 0`. The default index is `-1`, meaning the cursor's
+current (or nearest) monitor. Offsets start at its top-left corner, include
+the taskbar area, and must be within the monitor's bounds. Monitor indexes use
+the same Windows enumeration as `MoveWindowPreset`.
+
+Import `tests/MousePositionTests.bas` alongside `U_Mouse` and `U_Window` and
+run `RunMousePositionTests` in Windows Excel to check monitor-relative
+movement and invalid inputs. The test moves the cursor and then restores it.
+
+## Window positioning
+
+Use `U_Window.MoveWindow` to move a window to absolute screen coordinates, or
+`U_Window.MoveWindowPreset` to align it within a monitor's work area before
+using mouse coordinates:
+
+```vb
+U_Window.FocusWindow "Exact window title"
+Dim targetWindow As LongPtr
+targetWindow = U_Window.GetFocusedWindow()
+
+U_Window.MoveWindowPreset targetWindow, WindowTopLeft
+U_Mouse.MoveToWindow targetWindow, 100, 150
+U_Mouse.LeftClick
+```
+
+The nine presets are `WindowTopLeft`, `WindowTopCenter`, `WindowTopRight`,
+`WindowMiddleLeft`, `WindowCenter`, `WindowMiddleRight`, `WindowBottomLeft`,
+`WindowBottomCenter`, and `WindowBottomRight`. The optional third argument
+selects a monitor by its zero-based Windows enumeration index; `-1` (the
+default) uses the monitor containing most of the window, or the nearest
+monitor if it is off-screen. Enumeration order can change when displays are
+reconfigured and may include mirroring drivers.
+
+Both operations require a restored top-level window and preserve its size,
+activation, and stacking order. Presets exclude the taskbar and reject windows
+larger than the selected work area. Positioning uses Windows' outer window
+rectangle, which may include invisible borders. Coordinates can be negative
+on monitors left of or above the primary display. Display scaling or an
+application overriding its position or size can affect the result; failures
+raise an error and may leave the window moved.
+
+Import `tests/WindowPositionTests.bas` alongside `U_Window` and run
+`RunWindowPositionTests` in Windows Excel to check positioning and invalid
+inputs. The test creates and removes a temporary window.
 
 ## Elapsed-time measurement
 

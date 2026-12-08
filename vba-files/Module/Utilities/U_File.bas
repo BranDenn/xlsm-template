@@ -13,8 +13,8 @@ Option Explicit
 ' RETURNS:     File - FileSystemObject file object for the specified path.
 '==============================================================================
 Public Function GetFile(FilePath As String) As File
-    Dim FSO As New FileSystemObject
-    Set GetFile = FSO.GetFile(FilePath)
+	Dim FSO As New FileSystemObject
+	Set GetFile = FSO.GetFile(FilePath)
 End Function
 
 ' ==============================================================================
@@ -24,29 +24,29 @@ End Function
 ' RETURNS:     String - Full path of the newest matching file, or blank if none.
 '==============================================================================
 Public Function GetLatestFileInDirectory(ByVal DirPath As String, Optional ByVal FindString As String) As String
-    Dim FileName As String, LatestFile As String
-    Dim LatestDate As Date, FileDate As Date
-    
-    ' Ensure the folder path ends with a trailing backslash
-    If Right(DirPath, 1) <> "\" Then DirPath = DirPath & "\"
-    
-    ' Handle blank optional strings safely
-    If FindString = "" Then FindString = "*.*"
-    
-    ' Initialize directory search loop
-    FileName = Dir(DirPath & FindString)
-    
-    Do While Len(FileName) > 0
-        FileDate = FileDateTime(DirPath & FileName)
-        
-        ' Keep track of the most recently modified file
-        If FileDate > LatestDate Then
-            LatestDate = FileDate
-            LatestFile = FileName
-        End If
-        FileName = Dir() ' Move to next file
-    Loop
-    
-    ' Return the full path if a file was found
-    GetLatestFileInDirectory = IIf(LatestFile <> "", DirPath & LatestFile, "")
+	Dim FileName As String, LatestFile As String
+	Dim LatestDate As Date, FileDate As Date
+
+	' Ensure the folder path ends with a trailing backslash
+	If Right(DirPath, 1) <> "\" Then DirPath = DirPath & "\"
+
+	' Handle blank optional strings safely
+	If FindString = "" Then FindString = "*.*"
+
+	' Initialize directory search loop
+	FileName = Dir(DirPath & FindString)
+
+	Do While Len(FileName) > 0
+		FileDate = FileDateTime(DirPath & FileName)
+
+		' Keep track of the most recently modified file
+		If FileDate > LatestDate Then
+			LatestDate = FileDate
+			LatestFile = FileName
+		End If
+		FileName = Dir() ' Move to next file
+	Loop
+
+	' Return the full path if a file was found
+	GetLatestFileInDirectory = IIf(LatestFile <> "", DirPath & LatestFile, "")
 End Function

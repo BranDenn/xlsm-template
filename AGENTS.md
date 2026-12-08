@@ -48,6 +48,10 @@
   For procedures without inputs, use `INPUTS: None.`
 - Use `Option Explicit` in code modules and follow the existing naming,
   indentation, and VBA conventions in nearby files.
+- Prefer early-bound, specific VBA types over `Object` and avoid
+  `CreateObject` when a direct reference is available (for example,
+  `Dim dict As New Dictionary`). If late binding or `Object` is necessary,
+  add a concise comment explaining why a specific reference cannot be used.
 - Do not add credentials or workbook secrets to source control.
 
 ## Validation

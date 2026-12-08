@@ -20,8 +20,8 @@ Private m_TimeTaken As Double
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Init(ByVal MetricType_ As String)
-    m_StartTime = U_Time.StartTimer()
-    m_MetricType = MetricType_
+	m_StartTime = U_Time.StartTimer()
+	m_MetricType = MetricType_
 End Sub
 
 ' ==============================================================================
@@ -30,7 +30,7 @@ End Sub
 ' RETURNS:     Double - Elapsed time in seconds.
 '==============================================================================
 Public Property Get TimeTaken() As Double
-    TimeTaken = m_TimeTaken
+	TimeTaken = m_TimeTaken
 End Property
 
 ' ==============================================================================
@@ -39,8 +39,8 @@ End Property
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Success(Optional ByVal CustomMessage As String = "")
-    ' Write to database as TRUE
-    Call SaveToDatabase(True, CustomMessage)
+	' Write to database as TRUE
+	Call SaveToDatabase(True, CustomMessage)
 End Sub
 
 ' ==============================================================================
@@ -49,12 +49,12 @@ End Sub
 ' RETURNS:     None.
 '==============================================================================
 Public Sub Error(ByVal ErrorMessage As String)
-    ' Build a clean combined string for the message column
-    Dim FullMessage As String
-    FullMessage = "Error: " & ErrorMessage
-    
-    ' Write to database as FALSE
-    Call SaveToDatabase(False, FullMessage)
+	' Build a clean combined string for the message column
+	Dim FullMessage As String
+	FullMessage = "Error: " & ErrorMessage
+
+	' Write to database as FALSE
+	Call SaveToDatabase(False, FullMessage)
 End Sub
 
 ' ==============================================================================
@@ -64,77 +64,77 @@ End Sub
 ' RETURNS:     None.
 '==============================================================================
 Private Sub SaveToDatabase(ByVal IsSuccessful As Boolean, ByVal FinalMessage As String)
-    Dim SavedErrorNumber As Long
-    Dim SavedErrorSource As String
-    Dim SavedErrorDescription As String
+	Dim SavedErrorNumber As Long
+	Dim SavedErrorSource As String
+	Dim SavedErrorDescription As String
 
-    On Error GoTo ErrorHandler
-    
-    m_TimeTaken = U_Time.GetTimeTaken(m_StartTime)
-    
-    Dim isProd As Boolean: isProd = Not Settings.isDev
-    Dim dbPath As String: dbPath = Settings.GetProp("MetricsDB")
-    Dim meta As String: meta = U_Dict.DictToJson(metadata)
-    
-    Dim FileVersion As String
-    On Error Resume Next
-    FileVersion = ThisWorkbook.BuiltinDocumentProperties("Document version").value
-    On Error GoTo ErrorHandler
+	On Error GoTo ErrorHandler
 
-    Dim password As String: password = Settings.GetProp("MetricsDBPassword")
+	m_TimeTaken = U_Time.GetTimeTaken(m_StartTime)
 
-    Dim conn As ADODB.Connection
-    Set conn = New ADODB.Connection
-    conn.ConnectionString = "Provider=Microsoft.ACE.OLEDB.12.0;" & _
-                            "Data Source=" & dbPath & ";" & _
-                            "Jet OLEDB:Database Password=" & password & ";"
-    conn.Open
-    
-    Dim cmd As ADODB.Command
-    Set cmd = New ADODB.Command
-    
-    Dim sql As String
-    sql = "INSERT INTO [Metrics] ([Type], [Success], [Timestamp], [Time Taken], [Message], [File], [Person], [Production], [Version], [Meta]) " & _
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+	Dim isProd As Boolean: isProd = Not Settings.isDev
+	Dim dbPath As String: dbPath = Settings.GetProp("MetricsDB")
+	Dim meta As String: meta = U_Dict.DictToJson(metadata)
 
-    With cmd
-        Set .ActiveConnection = conn
-        .CommandText = sql
-        .CommandType = adCmdText
-        
-        .Parameters.Append .CreateParameter("@Type", adVarWChar, adParamInput, 255, m_MetricType)
-        .Parameters.Append .CreateParameter("@Success", adBoolean, adParamInput, , IsSuccessful)
-        .Parameters.Append .CreateParameter("@Timestamp", adDate, adParamInput, , Now)
-        .Parameters.Append .CreateParameter("@TimeTaken", adDouble, adParamInput, , m_TimeTaken)
-        .Parameters.Append .CreateParameter("@Message", adLongVarWChar, adParamInput, Len(FinalMessage) + 1, FinalMessage)
-        .Parameters.Append .CreateParameter("@File", adVarWChar, adParamInput, 500, ThisWorkbook.FullName)
-        .Parameters.Append .CreateParameter("@Person", adVarWChar, adParamInput, 100, Application.UserName)
-        .Parameters.Append .CreateParameter("@Production", adBoolean, adParamInput, , isProd)
-        .Parameters.Append .CreateParameter("@Version", adVarWChar, adParamInput, 50, FileVersion)
-        .Parameters.Append .CreateParameter("@Meta", adLongVarWChar, adParamInput, Len(meta) + 1, meta)
-        
-        .Execute Options:=adExecuteNoRecords
-    End With
+	Dim FileVersion As String
+	On Error Resume Next
+	FileVersion = ThisWorkbook.BuiltinDocumentProperties("Document version").value
+	On Error GoTo ErrorHandler
+
+	Dim password As String: password = Settings.GetProp("MetricsDBPassword")
+
+	Dim conn As ADODB.Connection
+	Set conn = New ADODB.Connection
+	conn.ConnectionString = "Provider=Microsoft.ACE.OLEDB.12.0;" & _
+							"Data Source=" & dbPath & ";" & _
+							"Jet OLEDB:Database Password=" & password & ";"
+	conn.Open
+
+	Dim cmd As ADODB.Command
+	Set cmd = New ADODB.Command
+
+	Dim sql As String
+	sql = "INSERT INTO [Metrics] ([Type], [Success], [Timestamp], [Time Taken], [Message], [File], [Person], [Production], [Version], [Meta]) " & _
+		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+
+	With cmd
+		Set .ActiveConnection = conn
+		.CommandText = sql
+		.CommandType = adCmdText
+
+		.Parameters.Append .CreateParameter("@Type", adVarWChar, adParamInput, 255, m_MetricType)
+		.Parameters.Append .CreateParameter("@Success", adBoolean, adParamInput, , IsSuccessful)
+		.Parameters.Append .CreateParameter("@Timestamp", adDate, adParamInput, , Now)
+		.Parameters.Append .CreateParameter("@TimeTaken", adDouble, adParamInput, , m_TimeTaken)
+		.Parameters.Append .CreateParameter("@Message", adLongVarWChar, adParamInput, Len(FinalMessage) + 1, FinalMessage)
+		.Parameters.Append .CreateParameter("@File", adVarWChar, adParamInput, 500, ThisWorkbook.FullName)
+		.Parameters.Append .CreateParameter("@Person", adVarWChar, adParamInput, 100, Application.UserName)
+		.Parameters.Append .CreateParameter("@Production", adBoolean, adParamInput, , isProd)
+		.Parameters.Append .CreateParameter("@Version", adVarWChar, adParamInput, 50, FileVersion)
+		.Parameters.Append .CreateParameter("@Meta", adLongVarWChar, adParamInput, Len(meta) + 1, meta)
+
+		.Execute Options:=adExecuteNoRecords
+	End With
 
 Cleanup:
-    On Error Resume Next
-    Set cmd = Nothing
-    If Not conn Is Nothing Then
-        If conn.State = 1 Then conn.Close
-        Set conn = Nothing
-    End If
-    On Error GoTo 0
-    If SavedErrorNumber <> 0 Then
-        Err.Raise SavedErrorNumber, SavedErrorSource, SavedErrorDescription
-    End If
-    Exit Sub
+	On Error Resume Next
+	Set cmd = Nothing
+	If Not conn Is Nothing Then
+		If conn.State = 1 Then conn.Close
+		Set conn = Nothing
+	End If
+	On Error GoTo 0
+	If SavedErrorNumber <> 0 Then
+		Err.Raise SavedErrorNumber, SavedErrorSource, SavedErrorDescription
+	End If
+	Exit Sub
 
 ErrorHandler:
-    SavedErrorNumber = Err.Number
-    SavedErrorSource = Err.Source
-    SavedErrorDescription = Err.Description
-    Debug.Print "Metrics Logger Failed: " & Err.Description
-    Resume Cleanup
+	SavedErrorNumber = Err.Number
+	SavedErrorSource = Err.Source
+	SavedErrorDescription = Err.Description
+	Debug.Print "Metrics Logger Failed: " & Err.Description
+	Resume Cleanup
 End Sub
 
 
