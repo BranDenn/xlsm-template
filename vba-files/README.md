@@ -188,17 +188,25 @@ Windows Excel workbook with the source modules and run using
 
 ## Mouse automation
 
-Use `U_Window.FocusWindow` and `U_Window.GetFocusedWindow` to select a window,
-then move the cursor relative to its outer rectangle and click:
+Use `U_Window.GetWindowByTitle` to get a window handle and
+`U_Window.FocusWindow` to focus it, then move the cursor relative to its outer
+rectangle and click:
 
 ```vb
-U_Window.FocusWindow "Exact window title"
 Dim targetWindow As LongPtr
-targetWindow = U_Window.GetFocusedWindow()
+targetWindow = U_Window.GetWindowByTitle("Exact window title")
+U_Window.FocusWindow targetWindow
 
 U_Mouse.MoveToWindow targetWindow, 100, 150
 U_Mouse.LeftClick
 ```
+
+`GetWindowByTitle` looks up an exact window title without changing focus. It
+raises an error for an empty title or when no matching window is found.
+`FocusWindow` now accepts a `LongPtr` handle instead of a title and raises an
+error if Windows denies foreground activation. Migrate title-based calls to
+`U_Window.FocusWindow U_Window.GetWindowByTitle("Exact window title")`.
+`GetFocusedWindow` still returns the current foreground window's handle.
 
 `MoveToWindow` uses zero-based offsets from the rectangle returned by
 `GetWindowRect`, including the title bar, borders, and potentially invisible
@@ -230,9 +238,9 @@ Use `U_Window.MoveWindow` to move a window to absolute screen coordinates, or
 using mouse coordinates:
 
 ```vb
-U_Window.FocusWindow "Exact window title"
 Dim targetWindow As LongPtr
-targetWindow = U_Window.GetFocusedWindow()
+targetWindow = U_Window.GetWindowByTitle("Exact window title")
+U_Window.FocusWindow targetWindow
 
 U_Window.MoveWindowPreset targetWindow, WindowTopLeft
 U_Mouse.MoveToWindow targetWindow, 100, 150

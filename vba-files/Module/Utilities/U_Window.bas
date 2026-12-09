@@ -84,19 +84,31 @@ Public Sub FocusExcel()
 End Sub
 
 ' ==============================================================================
-' DESCRIPTION: Brings the window with the specified title to the foreground.
-' INPUTS:      WindowTitle (String) - Exact title of the window to activate.
-' RETURNS:     None.
+' DESCRIPTION: Returns a window handle by title; raises an error if no window matches.
+' INPUTS:      WindowTitle (String) - Exact title of the window to find.
+' RETURNS:     LongPtr - Handle of the matching window.
 '==============================================================================
-Public Sub FocusWindow(WindowTitle As String)
-	' Attempt to bring the specified window to the foreground
+Public Function GetWindowByTitle(ByVal WindowTitle As String) As LongPtr
+	If Len(WindowTitle) = 0 Then
+		Err.Raise vbObjectError + 558, "U_Window.GetWindowByTitle", "A nonempty window title is required."
+	End If
+
 	Dim hwnd As LongPtr
 	hwnd = FindWindow(0, StrPtr(WindowTitle))
 
 	If hwnd = 0 Then
-		Err.Raise vbObjectError + 558, "U_Window.FocusWindow", "No window was found with the supplied title."
+		Err.Raise vbObjectError + 558, "U_Window.GetWindowByTitle", "No window was found with the supplied title."
 	End If
 
+	GetWindowByTitle = hwnd
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Brings the window with the specified handle to the foreground.
+' INPUTS:      hwnd (LongPtr) - Handle of the window to activate.
+' RETURNS:     None.
+'==============================================================================
+Public Sub FocusWindow(ByVal hwnd As LongPtr)
 	If SetForegroundWindow(hwnd) = 0 Then
 		Err.Raise vbObjectError + 559, "U_Window.FocusWindow", "Windows did not allow the requested window to become foreground."
 	End If
