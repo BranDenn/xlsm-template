@@ -25,6 +25,8 @@ Standard modules contain shared helpers and worksheet-specific workflows.
 
 ## Worksheets
 
+These are standard modules for sheet-specific accessors and workflows. They are separate from the [document modules](../Document/README.md) attached to workbook and worksheet objects.
+
 | File | Purpose |
 | --- | --- |
 | [S_Main.bas](./Worksheets/S_Main.bas) | Accesses the Main worksheet and runs the primary workflow. |

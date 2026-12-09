@@ -19,9 +19,9 @@ Optionally set `author` in `config.json` to your name. AI assistants use it in t
 The [source overview](./vba-files/README.md) and folder indexes list each source file and its purpose. The configured source directory contains:
 
 - [Class/](./vba-files/Class/README.md) — reusable class modules.
-- [Document/](./vba-files/Document/README.md) — workbook and worksheet code-behind.
+- [Document/](./vba-files/Document/README.md) — code attached to workbook and worksheet objects, including event handlers.
 - [Form/](./vba-files/Form/README.md) — UserForms and their resources.
-- [Module/](./vba-files/Module/README.md) — shared utilities and worksheet workflows.
+- [Module/](./vba-files/Module/README.md) — standard modules for shared utilities and worksheet workflows.
 
 Contributor workflow and AI-agent instructions are in [`AGENTS.md`](./AGENTS.md).
 
