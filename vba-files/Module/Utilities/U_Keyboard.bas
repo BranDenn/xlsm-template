@@ -44,6 +44,7 @@ Private Const VK_END As Integer = &H23
 Private Const VK_PRIOR As Integer = &H21 ' Page Up
 Private Const VK_NEXT As Integer = &H22  ' Page Down
 Private Const VK_MENU As Byte = &H12
+Private Const VK_LWIN As Integer = &H5B
 
 ' Function Key Codes
 Private Const VK_F1 As Byte = &H70
@@ -334,6 +335,48 @@ Public Sub Send(key As String, Optional ByVal SleepDelay As Long = 0, Optional B
 
 		If SleepDelay > 0 Then Sleep SleepDelay
 	Next i
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Sends one or two arrow presses while holding the Windows key.
+' INPUTS:      Arrow (String) - {LEFT}, {RIGHT}, {UP}, or {DOWN}.
+'              NextArrow (String) - Optional second arrow in the same shortcut.
+' RETURNS:     None.
+'==============================================================================
+Public Sub SendWindowsArrow(ByVal Arrow As String, Optional ByVal NextArrow As String = "")
+	Dim arrows As Variant
+	arrows = Array(Arrow, NextArrow)
+	Dim events(0 To 5) As KEYEVENT
+	events(0).dwType = INPUT_KEYBOARD
+	events(0).ki.wVk = VK_LWIN
+	events(0).ki.dwFlags = KEYEVENTF_EXTENDEDKEY
+	Dim count As Long: count = 1
+
+	Dim i As Long
+	For i = 0 To 1
+		If i = 1 And Len(NextArrow) = 0 Then Exit For
+		Dim vk As Integer
+		Select Case UCase$(CStr(arrows(i)))
+			Case "{LEFT}": vk = VK_LEFT
+			Case "{RIGHT}": vk = VK_RIGHT
+			Case "{UP}": vk = VK_UP
+			Case "{DOWN}": vk = VK_DOWN
+			Case Else
+				Err.Raise vbObjectError + 618, "U_Keyboard.SendWindowsArrow", "A Windows shortcut requires an arrow token."
+		End Select
+		events(count).dwType = INPUT_KEYBOARD
+		events(count).ki.wVk = vk
+		events(count).ki.dwFlags = KEYEVENTF_EXTENDEDKEY
+		events(count + 1).dwType = INPUT_KEYBOARD
+		events(count + 1).ki.wVk = vk
+		events(count + 1).ki.dwFlags = KEYEVENTF_EXTENDEDKEY Or KEYEVENTF_KEYUP
+		count = count + 2
+	Next i
+
+	events(count).dwType = INPUT_KEYBOARD
+	events(count).ki.wVk = VK_LWIN
+	events(count).ki.dwFlags = KEYEVENTF_EXTENDEDKEY Or KEYEVENTF_KEYUP
+	SendKeyboardEvents events, count + 1
 End Sub
 
 ' ==============================================================================

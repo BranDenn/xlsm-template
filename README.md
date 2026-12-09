@@ -38,3 +38,10 @@ details, author headers, and procedure-comment conventions are documented in
 project. Add or update those workbook objects in Excel, then keep the exported
 VBA files in sync with the workbook. Excel's temporary lock files are ignored
 by Git.
+
+## Examples
+
+See the [utility workflow examples](./examples/README.md) for complete,
+independently runnable macros covering app snapping, reports, imports, table
+refreshes, JSON export, review notes, and contact cleanup. Each example has
+its own source file, setup details, and expected results.

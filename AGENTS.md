@@ -18,8 +18,8 @@
   behavior; report suspected errors separately unless asked to fix them.
 - Treat the exported files in `vba-files/` as source. Preserve existing
   workbook-facing names and synchronize workbook changes with these files.
-- Every VBA source file should put its author and brief description in an
-  equals-sign comment banner at the top. Put a blank line after any namespace
+- Every VBA source file under `vba-files/` should put its author and brief
+  description in an equals-sign comment banner at the top. Put a blank line after any namespace
   line, then the banner, then a blank line before `Option Explicit`. Class
   modules without a namespace start with the banner.
 
@@ -33,6 +33,8 @@
 
   Option Explicit
   ```
+- Example modules under `examples/` omit namespace and author lines. Keep their
+  description banners and procedure documentation.
 - Document every `Sub`, `Function`, and property procedure with this comment
   block, completing each field with useful information:
 

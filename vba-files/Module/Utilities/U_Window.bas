@@ -2,7 +2,7 @@
 
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
-' DESCRIPTION: Activates, identifies, and positions application windows.
+' DESCRIPTION: Identifies, activates, moves, snaps, and closes application windows.
 ' ==============================================================================
 
 Option Explicit
@@ -17,6 +17,15 @@ Public Enum WindowPositionPreset
 	WindowBottomLeft = 6
 	WindowBottomCenter = 7
 	WindowBottomRight = 8
+End Enum
+
+Public Enum WindowSnapPreset
+	SnapLeft = 0
+	SnapRight = 1
+	SnapTopLeft = 2
+	SnapTopRight = 3
+	SnapBottomLeft = 4
+	SnapBottomRight = 5
 End Enum
 
 Private Type WindowRect
@@ -46,6 +55,11 @@ Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongP
 Private Declare PtrSafe Function GetAncestor Lib "user32" (ByVal hwnd As LongPtr, ByVal Flags As Long) As LongPtr
 Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function IsZoomed Lib "user32" (ByVal hwnd As LongPtr) As Long
+Private Declare PtrSafe Function IsWindow Lib "user32" (ByVal hwnd As LongPtr) As Long
+Private Declare PtrSafe Function IsWindowVisible Lib "user32" (ByVal hwnd As LongPtr) As Long
+Private Declare PtrSafe Function ShowWindow Lib "user32" (ByVal hwnd As LongPtr, ByVal Command As Long) As Long
+Private Declare PtrSafe Function PostMessage Lib "user32" Alias "PostMessageW" (ByVal hwnd As LongPtr, ByVal Message As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
+Private Declare PtrSafe Function GetAsyncKeyState Lib "user32" (ByVal VirtualKey As Long) As Integer
 Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPtr, ByVal InsertAfter As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal Width As Long, ByVal Height As Long, ByVal Flags As Long) As Long
 Private Declare PtrSafe Function MonitorFromWindow Lib "user32" (ByVal hwnd As LongPtr, ByVal Flags As Long) As LongPtr
 Private Declare PtrSafe Function GetMonitorInfo Lib "user32" Alias "GetMonitorInfoW" (ByVal Monitor As LongPtr, ByRef Info As MonitorInfo) As Long
@@ -57,6 +71,8 @@ Private Const MONITOR_DEFAULTTONEAREST As Long = 2
 Private Const SWP_NOSIZE As Long = &H1
 Private Const SWP_NOZORDER As Long = &H4
 Private Const SWP_NOACTIVATE As Long = &H10
+Private Const SW_RESTORE As Long = 9
+Private Const WM_CLOSE As Long = &H10
 
 ' ==============================================================================
 ' DESCRIPTION: Brings Excel and this workbook to the foreground.
@@ -88,20 +104,97 @@ End Sub
 ' INPUTS:      WindowTitle (String) - Exact title of the window to find.
 ' RETURNS:     LongPtr - Handle of the matching window.
 '==============================================================================
-Public Function GetWindowByTitle(ByVal WindowTitle As String) As LongPtr
+Public Function GetWindow(ByVal WindowTitle As String) As LongPtr
 	If Len(WindowTitle) = 0 Then
-		Err.Raise vbObjectError + 558, "U_Window.GetWindowByTitle", "A nonempty window title is required."
+		Err.Raise vbObjectError + 558, "U_Window.GetWindow", "A nonempty window title is required."
 	End If
 
 	Dim hwnd As LongPtr
 	hwnd = FindWindow(0, StrPtr(WindowTitle))
 
 	If hwnd = 0 Then
-		Err.Raise vbObjectError + 558, "U_Window.GetWindowByTitle", "No window was found with the supplied title."
+		Err.Raise vbObjectError + 558, "U_Window.GetWindow", "No window was found with the supplied title."
 	End If
 
-	GetWindowByTitle = hwnd
+	GetWindow = hwnd
 End Function
+
+' ==============================================================================
+' DESCRIPTION: Checks whether a window with the exact supplied title exists.
+' INPUTS:      WindowTitle (String) - Nonempty title of the window to find.
+' RETURNS:     Boolean - True if a matching window exists; otherwise False.
+'==============================================================================
+Public Function WindowExists(ByVal WindowTitle As String) As Boolean
+	If Len(WindowTitle) = 0 Then
+		Err.Raise vbObjectError + 610, "U_Window.WindowExists", "A nonempty window title is required."
+	End If
+
+	WindowExists = (FindWindow(0, StrPtr(WindowTitle)) <> 0)
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Posts a graceful close request without waiting for the window to exit.
+' INPUTS:      hwnd (LongPtr) - Valid top-level window to close.
+' RETURNS:     None.
+'==============================================================================
+Public Sub CloseWindow(ByVal hwnd As LongPtr)
+	If IsWindow(hwnd) = 0 Or GetAncestor(hwnd, GA_ROOT) <> hwnd Then
+		Err.Raise vbObjectError + 611, "U_Window.CloseWindow", "A valid top-level window is required."
+	End If
+	If PostMessage(hwnd, WM_CLOSE, 0, 0) = 0 Then
+		Err.Raise vbObjectError + 612, "U_Window.CloseWindow", "Windows could not post the close request."
+	End If
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Restores and activates a window, then sends native Windows Snap keys.
+' INPUTS:      hwnd (LongPtr) - Visible top-level window to snap on its current monitor.
+'              Preset (WindowSnapPreset) - Left/right half or one of four corners.
+' RETURNS:     None.
+'==============================================================================
+Public Sub SnapWindow(ByVal hwnd As LongPtr, ByVal Preset As WindowSnapPreset)
+	If Preset < SnapLeft Or Preset > SnapBottomRight Then
+		Err.Raise vbObjectError + 613, "U_Window.SnapWindow", "The window Snap preset is invalid."
+	End If
+	If IsWindow(hwnd) = 0 Or GetAncestor(hwnd, GA_ROOT) <> hwnd Or IsWindowVisible(hwnd) = 0 Then
+		Err.Raise vbObjectError + 614, "U_Window.SnapWindow", "A visible top-level window is required."
+	End If
+
+	Dim modifier As Variant
+	For Each modifier In Array(&H10, &H11, &H12, &H5B, &H5C)
+		If (GetAsyncKeyState(CLng(modifier)) And &H8000) <> 0 Then
+			Err.Raise vbObjectError + 615, "U_Window.SnapWindow", "Release Shift, Ctrl, Alt, and Windows keys before snapping."
+		End If
+	Next modifier
+
+	Dim previousVisibility As Long
+	previousVisibility = ShowWindow(hwnd, SW_RESTORE)
+	If IsIconic(hwnd) <> 0 Or IsZoomed(hwnd) <> 0 Then
+		Err.Raise vbObjectError + 616, "U_Window.SnapWindow", "Windows could not restore the target window."
+	End If
+	FocusWindow hwnd
+	If GetForegroundWindow() <> hwnd Then
+		Err.Raise vbObjectError + 617, "U_Window.SnapWindow", "The target window did not retain foreground focus."
+	End If
+
+	Dim horizontal As String
+	Select Case Preset
+		Case SnapLeft, SnapTopLeft, SnapBottomLeft
+			horizontal = "{LEFT}"
+		Case Else
+			horizontal = "{RIGHT}"
+	End Select
+
+	Dim vertical As String
+	Select Case Preset
+		Case SnapTopLeft, SnapTopRight
+			vertical = "{UP}"
+		Case SnapBottomLeft, SnapBottomRight
+			vertical = "{DOWN}"
+	End Select
+
+	U_Keyboard.SendWindowsArrow horizontal, vertical
+End Sub
 
 ' ==============================================================================
 ' DESCRIPTION: Brings the window with the specified handle to the foreground.
