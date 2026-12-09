@@ -186,6 +186,32 @@ The focused checks in `tests/ArrayFilterTests.bas` can be imported into a
 Windows Excel workbook with the source modules and run using
 `RunArrayFilterTests`.
 
+## Keyboard input
+
+`U_Keyboard.Send` pastes unmodified text in one operation by default instead
+of injecting each character separately:
+
+```vb
+U_Keyboard.Send "test message"
+U_Keyboard.Send "Type this character by character", CharacterByCharacter:=True
+U_Keyboard.Send "Type with a 25 ms delay per character", SleepDelay:=25
+U_Keyboard.Send "^{HOME}"
+```
+
+Default text input uses `U_Clipboard.SetText` followed by Ctrl+V. It replaces
+the clipboard contents, clears Excel's copy mode, and requires a target that
+supports pasting. It does not restore the clipboard because the target may
+read it asynchronously. There is no automatic typing fallback if pasting is
+unavailable; use `CharacterByCharacter:=True` for those applications or to
+leave the clipboard untouched. A positive `SleepDelay` also selects typing,
+preserving existing delayed calls. Empty text is a no-op.
+
+Existing special-key tokens and leading modifiers (`+`, `^`, `%`) retain
+their keyboard behavior; they are not pasted as literal text. Unicode
+character-by-character input remains available. Input goes to the active
+window; sending the paste shortcut does not confirm that the target accepted
+the text. Clipboard and input-injection failures raise errors.
+
 ## Mouse automation
 
 Use `U_Window.GetWindowByTitle` to get a window handle and

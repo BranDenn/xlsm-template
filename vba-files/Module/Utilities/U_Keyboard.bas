@@ -2,7 +2,7 @@
 
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
-' DESCRIPTION: Sends keyboard input through the Windows input API.
+' DESCRIPTION: Pastes text and sends keyboard input through the Windows input API.
 ' ==============================================================================
 
 Option Explicit
@@ -67,12 +67,14 @@ Private Const KEYEVENTF_UNICODE As Long = &H4
 Private Const CF_UNICODETEXT As Long = 13
 
 ' ==============================================================================
-' DESCRIPTION: Sends a key, navigation key, or Unicode text to the active window.
+' DESCRIPTION: Pastes unmodified text or sends keys to the active window.
 ' INPUTS:      key (String) - Key token, leading modifier sequence, or text to send.
-'              SleepDelay (Long) - Optional delay between injected input events.
+'              SleepDelay (Long) - Delay in milliseconds per character or key sequence.
+'              CharacterByCharacter (Boolean) - Type text instead of replacing the clipboard.
+'              A positive SleepDelay also selects character-by-character text input.
 ' RETURNS:     None.
 '==============================================================================
-Public Sub Send(key As String, Optional ByVal SleepDelay As Long = 0)
+Public Sub Send(key As String, Optional ByVal SleepDelay As Long = 0, Optional ByVal CharacterByCharacter As Boolean = False)
 	' --- STEP 1: PARSE MODIFIERS AND SPECIAL NAVIGATION KEYS ---
 	Dim vkCode As Integer
 	Dim isExtended As Boolean
@@ -228,8 +230,14 @@ Public Sub Send(key As String, Optional ByVal SleepDelay As Long = 0)
 
 	If Len(baseKey) = 0 Then Exit Sub
 
-	' --- STEP 3: SEND UNMODIFIED TEXT AS UNICODE ---
+	' --- STEP 3: PASTE UNMODIFIED TEXT OR TYPE IT AS UNICODE ---
 	If Not hasShift And Not hasCtrl And Not hasAlt Then
+		If Not CharacterByCharacter And SleepDelay <= 0 Then
+			U_Clipboard.SetText baseKey
+			U_Keyboard.Send "^v"
+			Exit Sub
+		End If
+
 		ReDim textInputs(0 To 1)
 
 		For i = 1 To Len(baseKey)
