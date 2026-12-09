@@ -51,7 +51,7 @@ write `None.` when a field does not apply.
 ' DESCRIPTION: What the procedure does.
 ' INPUTS:      Name (Type) - Purpose of the input.
 ' RETURNS:     Type and meaning of the returned value, or None for a Sub.
-'==============================================================================
+' ==============================================================================
 ```
 
 Keep comments current and focused on behavior rather than repeating

@@ -23,28 +23,29 @@
   line, then the banner, then a blank line before `Option Explicit`. Class
   modules without a namespace start with the banner.
 
-  ```vb
-  'namespace=Modules\Utilities
+    ```vb
+    'namespace=Modules\Utilities
 
-  ' ==============================================================================
-  ' AUTHOR: BranDenn (https://github.com/BranDenn)
-  ' DESCRIPTION: Briefly describe the module or class responsibility.
-  ' ==============================================================================
+    ' ==============================================================================
+    ' AUTHOR: BranDenn (https://github.com/BranDenn)
+    ' DESCRIPTION: Briefly describe the module or class responsibility.
+    ' ==============================================================================
 
-  Option Explicit
-  ```
+    Option Explicit
+    ```
+
 - Example modules under `examples/` omit namespace and author lines. Keep their
   description banners and procedure documentation.
 - Document every `Sub`, `Function`, and property procedure with this comment
   block, completing each field with useful information:
 
-  ```vb
-  ' ==============================================================================
-  ' DESCRIPTION:
-  ' INPUTS:
-  ' RETURNS:
-  '==============================================================================
-  ```
+    ```vb
+    ' ==============================================================================
+    ' DESCRIPTION:
+    ' INPUTS:
+    ' RETURNS:
+    ' ==============================================================================
+    ```
 
 - Keep comments accurate and concise. For `Sub` procedures, use `RETURNS: None.`
   For procedures without inputs, use `INPUTS: None.`
