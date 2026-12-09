@@ -10,32 +10,32 @@ Option Explicit
 #If VBA7 Then
 Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (Byref lpPerformanceCount As Currency) As Long
 Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (Byref lpFrequency As Currency) As Long
-    #Else
+#Else
 Private Declare Function QueryPerformanceCounter Lib "kernel32" (Byref lpPerformanceCount As Currency) As Long
 Private Declare Function QueryPerformanceFrequency Lib "kernel32" (Byref lpFrequency As Currency) As Long
-    #End If
+#End If
 
-    ' ==============================================================================
-    ' DESCRIPTION: Reads the monotonic high-resolution Windows performance counter.
-    ' INPUTS:      None.
-    ' RETURNS:     Double - Counter value expressed in seconds.
-    ' ==============================================================================
+' ==============================================================================
+' DESCRIPTION: Reads the monotonic high-resolution Windows performance counter.
+' INPUTS:      None.
+' RETURNS:     Double - Counter value expressed in seconds.
+' ==============================================================================
 Private Function GetPerformanceTime() As Double
-    Dim Counter As Currency
-    Dim Frequency As Currency
+	Dim Counter As Currency
+	Dim Frequency As Currency
 
-    If QueryPerformanceFrequency(Frequency) = 0 Then
-    Err.Raise vbObjectError + 1000, "U_Time.GetPerformanceTime", _
-    "QueryPerformanceFrequency failed."
-    End If
+	If QueryPerformanceFrequency(Frequency) = 0 Then
+		Err.Raise vbObjectError + 1000, "U_Time.GetPerformanceTime", _
+			"QueryPerformanceFrequency failed."
+	End If
 
-    If QueryPerformanceCounter(Counter) = 0 Then
-    Err.Raise vbObjectError + 1001, "U_Time.GetPerformanceTime", _
-    "QueryPerformanceCounter failed."
-    End If
+	If QueryPerformanceCounter(Counter) = 0 Then
+		Err.Raise vbObjectError + 1001, "U_Time.GetPerformanceTime", _
+			"QueryPerformanceCounter failed."
+	End If
 
-    ' Currency passes the API's 64-bit integers on both 32-bit And 64-bit VBA.
-    GetPerformanceTime = CDbl(Counter) / CDbl(Frequency)
+	' Currency passes the API's 64-bit integers on both 32-bit And 64-bit VBA.
+	GetPerformanceTime = CDbl(Counter) / CDbl(Frequency)
 End Function
 
 ' ==============================================================================
@@ -44,7 +44,7 @@ End Function
 ' RETURNS:     Double - Windows performance-counter time in seconds.
 ' ==============================================================================
 Public Function StartTimer() As Double
-    StartTimer = GetPerformanceTime()
+	StartTimer = GetPerformanceTime()
 End Function
 
 ' ==============================================================================
@@ -53,7 +53,7 @@ End Function
 ' RETURNS:     Double - Elapsed seconds, unaffected by system clock adjustments.
 ' ==============================================================================
 Public Function GetTimeTaken(StartTime As Double) As Double
-    GetTimeTaken = GetPerformanceTime() - StartTime
+	GetTimeTaken = GetPerformanceTime() - StartTime
 End Function
 
 ' ==============================================================================
@@ -63,7 +63,7 @@ End Function
 ' RETURNS:     Double - Rounded time value.
 ' ==============================================================================
 Public Function Rounded(TimeTaken As Double, Optional Decimals As Integer = 2) As Double
-    Rounded = Round(TimeTaken, Decimals)
+	Rounded = Round(TimeTaken, Decimals)
 End Function
 
 ' ==============================================================================
@@ -73,7 +73,7 @@ End Function
 ' RETURNS:     String - Rounded duration followed by "s".
 ' ==============================================================================
 Public Function GetFormattedSeconds(TimeTaken As Double, Optional Decimals As Integer = 2) As String
-    GetFormattedSeconds = Rounded(TimeTaken, Decimals) & "s"
+	GetFormattedSeconds = Rounded(TimeTaken, Decimals) & "s"
 End Function
 
 ' ==============================================================================
@@ -82,5 +82,5 @@ End Function
 ' RETURNS:     String - Current timestamp in the requested format.
 ' ==============================================================================
 Public Function GetTimestamp(Optional TimestampFormat As String = "mm/dd/yyyy hh:mm AM/PM") As String
-    GetTimestamp = Format(Now, TimestampFormat)
+	GetTimestamp = Format(Now, TimestampFormat)
 End Function

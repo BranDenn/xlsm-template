@@ -16,8 +16,8 @@ Private m_MatchMode As FilterMatchMode
 ' RETURNS:     None.
 ' ==============================================================================
 Private Sub Class_Initialize()
-    Set m_Columns = New Dictionary
-    m_MatchMode = MatchAll
+	Set m_Columns = New Dictionary
+	m_MatchMode = MatchAll
 End Sub
 
 ' ==============================================================================
@@ -26,7 +26,7 @@ End Sub
 ' RETURNS:     FilterMatchMode - MatchAll Or MatchAny.
 ' ==============================================================================
 Public Property Get MatchMode() As FilterMatchMode
-MatchMode = m_MatchMode
+	MatchMode = m_MatchMode
 End Property
 
 ' ==============================================================================
@@ -35,10 +35,10 @@ End Property
 ' RETURNS:     None.
 ' ==============================================================================
 Public Property Let MatchMode(Byval Value As FilterMatchMode)
-If Value <> MatchAll And Value <> MatchAny Then
-    Err.Raise vbObjectError + 525, "FiltersObj.MatchMode", "MatchMode must be MatchAll Or MatchAny."
-End If
-m_MatchMode = Value
+	If Value <> MatchAll And Value <> MatchAny Then
+		Err.Raise vbObjectError + 525, "FiltersObj.MatchMode", "MatchMode must be MatchAll Or MatchAny."
+	End If
+	m_MatchMode = Value
 End Property
 
 ' ==============================================================================
@@ -48,13 +48,13 @@ End Property
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub FilterColumn(Byval ColumnIndex As Long, Byval Criteria As CriteriaObj)
-    If Criteria Is Nothing Then
-    Err.Raise vbObjectError + 526, "FiltersObj.FilterColumn", "Criteria must Not be Nothing."
-    End If
-    If m_Columns.Exists(ColumnIndex) Then
-    Err.Raise vbObjectError + 527, "FiltersObj.FilterColumn", "A filter already exists For this column."
-    End If
-    m_Columns.Add ColumnIndex, Criteria
+	If Criteria Is Nothing Then
+		Err.Raise vbObjectError + 526, "FiltersObj.FilterColumn", "Criteria must Not be Nothing."
+	End If
+	If m_Columns.Exists(ColumnIndex) Then
+		Err.Raise vbObjectError + 527, "FiltersObj.FilterColumn", "A filter already exists For this column."
+	End If
+	m_Columns.Add ColumnIndex, Criteria
 End Sub
 
 ' ==============================================================================
@@ -64,19 +64,19 @@ End Sub
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub Validate(Byval FirstColumn As Long, Byval LastColumn As Long)
-    If m_Columns.Count = 0 Then
-    Err.Raise vbObjectError + 528, "FiltersObj.Validate", "At least one column filter is required."
-    End If
+	If m_Columns.Count = 0 Then
+		Err.Raise vbObjectError + 528, "FiltersObj.Validate", "At least one column filter is required."
+	End If
 
-    Dim ColumnIndex As Variant
-    Dim Criteria As CriteriaObj
-    For Each ColumnIndex In m_Columns.Keys
-    If ColumnIndex < FirstColumn Or ColumnIndex > LastColumn Then
-    Err.Raise vbObjectError + 529, "FiltersObj.Validate", "Column index is outside the source array: " & CStr(ColumnIndex)
-    End If
-    Set Criteria = m_Columns(ColumnIndex)
-    Criteria.Validate
-    Next ColumnIndex
+	Dim ColumnIndex As Variant
+	Dim Criteria As CriteriaObj
+	For Each ColumnIndex In m_Columns.Keys
+		If ColumnIndex < FirstColumn Or ColumnIndex > LastColumn Then
+			Err.Raise vbObjectError + 529, "FiltersObj.Validate", "Column index is outside the source array: " & CStr(ColumnIndex)
+		End If
+		Set Criteria = m_Columns(ColumnIndex)
+		Criteria.Validate
+	Next ColumnIndex
 End Sub
 
 ' ==============================================================================
@@ -86,18 +86,18 @@ End Sub
 ' RETURNS:     Boolean - True when the row satisfies the configured filters.
 ' ==============================================================================
 Public Function MatchesRow(Byref SourceArray As Variant, Byval RowIndex As Long) As Boolean
-    Dim ColumnIndex As Variant
-    Dim Criteria As CriteriaObj
-    Dim ColumnMatches As Boolean
-    For Each ColumnIndex In m_Columns.Keys
-    Set Criteria = m_Columns(ColumnIndex)
-    ColumnMatches = Criteria.Matches(SourceArray(RowIndex, CLng(ColumnIndex)))
-    If m_MatchMode = MatchAll And Not ColumnMatches Then Exit Function
-    If m_MatchMode = MatchAny And ColumnMatches Then
-    MatchesRow = True
-    Exit Function
-    End If
-    Next ColumnIndex
+	Dim ColumnIndex As Variant
+	Dim Criteria As CriteriaObj
+	Dim ColumnMatches As Boolean
+	For Each ColumnIndex In m_Columns.Keys
+		Set Criteria = m_Columns(ColumnIndex)
+		ColumnMatches = Criteria.Matches(SourceArray(RowIndex, CLng(ColumnIndex)))
+		If m_MatchMode = MatchAll And Not ColumnMatches Then Exit Function
+		If m_MatchMode = MatchAny And ColumnMatches Then
+			MatchesRow = True
+			Exit Function
+		End If
+	Next ColumnIndex
 
-    MatchesRow = (m_MatchMode = MatchAll)
+	MatchesRow = (m_MatchMode = MatchAll)
 End Function

@@ -13,25 +13,25 @@ Option Explicit
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub Popup(Optional Byval Title As String = "Error")
-    ' Cache volatile error object attributes immediately before they reset in memory
-    Dim ErrNum As Long:        ErrNum = Err.Number
-    Dim ErrDesc As String:     ErrDesc = Err.Description
-    Dim ErrSrc As String:      ErrSrc = Err.Source
+	' Cache volatile error object attributes immediately before they reset in memory
+	Dim ErrNum As Long:        ErrNum = Err.Number
+	Dim ErrDesc As String:     ErrDesc = Err.Description
+	Dim ErrSrc As String:      ErrSrc = Err.Source
 
-    ' Fallback text string If no execution error is currently registered
-    If ErrNum = 0 Then
-    ErrDesc = "An unexpected generic system exception occurred."
-    ErrSrc = "Application Module"
-    End If
+	' Fallback text string If no execution error is currently registered
+	If ErrNum = 0 Then
+		ErrDesc = "An unexpected generic system exception occurred."
+		ErrSrc = "Application Module"
+	End If
 
-    ' Compile clean structural layout With line feeds
-    Dim Msg As String
-    Msg = "Error Code: " & ErrNum & vbNewLine & _
-    "Source: " & ErrSrc & vbNewLine & vbNewLine & _
-    "Details: " & vbNewLine & vbNewLine & ErrDesc
+	' Compile clean structural layout With line feeds
+	Dim Msg As String
+	Msg = "Error Code: " & ErrNum & vbNewLine & _
+		"Source: " & ErrSrc & vbNewLine & vbNewLine & _
+		"Details: " & vbNewLine & vbNewLine & ErrDesc
 
-    ' Present a standard exclamation message prompt container
-    MsgBox Msg, vbExclamation, Title
+	' Present a standard exclamation message prompt container
+	MsgBox Msg, vbExclamation, Title
 End Sub
 
 ' ==============================================================================
@@ -42,8 +42,8 @@ End Sub
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub Throw(Byval Description As String, Optional Byval Source As String = "VBA_Macro", Optional Byval ErrorNum As Long = 513)
-    ' Clear prior background garbage And throw a fresh application trap
-    Err.Clear
-    Err.Raise Number:=ErrorNum, Source:=Source, Description:=Description
+	' Clear prior background garbage And throw a fresh application trap
+	Err.Clear
+	Err.Raise Number:=ErrorNum, Source:=Source, Description:=Description
 End Sub
 
