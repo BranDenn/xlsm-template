@@ -1,6 +1,7 @@
 'namespace=Class
 
 ' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
 ' DESCRIPTION: Captures and restores Excel application settings.
 ' ==============================================================================
 

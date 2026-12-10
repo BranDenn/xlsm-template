@@ -4,6 +4,8 @@ Standard modules contain shared helpers and worksheet-specific workflows.
 
 ## Utilities
 
+`U_File` uses Windows APIs to resolve paths for folder creation and file searches.
+
 | File | Purpose |
 | --- | --- |
 | [U_App.bas](./Utilities/U_App.bas) | Opens applications and files; closes matching applications. |
@@ -12,7 +14,7 @@ Standard modules contain shared helpers and worksheet-specific workflows.
 | [U_Data.bas](./Utilities/U_Data.bas) | Reads workbook data and writes arrays to worksheet ranges. |
 | [U_Dict.bas](./Utilities/U_Dict.bas) | Converts dictionaries and table data to dictionaries or JSON. |
 | [U_Error.bas](./Utilities/U_Error.bas) | Displays and raises standardized VBA errors. |
-| [U_File.bas](./Utilities/U_File.bas) | Retrieves file objects and finds recent files. |
+| [U_File.bas](./Utilities/U_File.bas) | Manipulates paths, creates folders, and finds files. |
 | [U_Filter.bas](./Utilities/U_Filter.bas) | Evaluates text, number, and date criteria. |
 | [U_Keyboard.bas](./Utilities/U_Keyboard.bas) | Sends keyboard input and pastes text through Windows APIs. |
 | [U_Mouse.bas](./Utilities/U_Mouse.bas) | Moves the cursor and clicks through Windows APIs. |

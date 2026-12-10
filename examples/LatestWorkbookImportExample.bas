@@ -20,8 +20,8 @@ Public Sub RunLatestWorkbookImportExample()
     If Len(sourcePath) = 0 Then
     Err.Raise vbObjectError + 660, "LatestWorkbookImportExample", "The selected folder contains no XLSX reports."
     End If
-    Dim sourceFile As File: Set sourceFile = U_File.GetFile(sourcePath)
-    If Left$(sourceFile.Name, 2) = "~$" Then
+    Dim sourceName As String: sourceName = U_File.GetFileName(sourcePath)
+    If Left$(sourceName, 2) = "~$" Then
     Err.Raise vbObjectError + 661, "LatestWorkbookImportExample", "The newest match is an Excel lock file. Close the source reports And retry."
     End If
 
@@ -46,8 +46,8 @@ Public Sub RunLatestWorkbookImportExample()
     If UBound(data, 1) > report.Rows.Count - 4 Then
     Err.Raise vbObjectError + 664, "LatestWorkbookImportExample", "The source is too tall To fit below the report metadata."
     End If
-    report.Range("A1:B1").Value = Array("Source", sourceFile.Path)
-    report.Range("A2:B2").Value = Array("Source modified", sourceFile.DateLastModified)
+    report.Range("A1:B1").Value = Array("Source", sourcePath)
+    report.Range("A2:B2").Value = Array("Source modified", FileDateTime(sourcePath))
     report.Range("A3:B3").Value = Array("Imported", Now)
     report.Range("B2:B3").NumberFormat = "yyyy-mm-dd hh:mm:ss"
 

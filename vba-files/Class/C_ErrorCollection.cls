@@ -1,6 +1,7 @@
 'namespace=Class
 
 ' ==============================================================================
+' AUTHOR: BranDenn (https://github.com/BranDenn)
 ' DESCRIPTION: Collects captured errors and presents them as a combined report.
 ' ==============================================================================
 
