@@ -85,11 +85,11 @@ End Function
 ' ==============================================================================
 Public Function InsertDataRange(Byval Data As Variant, Byval FirstCell As Range) As Range
 	If Not IsArray(Data) Then
-		Error.Throw "InsertDataRange requires a two-dimensional array."
+		Err.Raise vbObjectError + 658, "U_Data.InsertDataRange", "Data must be a two-dimensional array."
 		Exit Function
 	End If
 	If FirstCell Is Nothing Then
-		Error.Throw "InsertDataRange requires a destination cell."
+		Err.Raise vbObjectError + 659, "U_Data.InsertDataRange", "A destination cell is required."
 		Exit Function
 	End If
 
@@ -101,7 +101,7 @@ Public Function InsertDataRange(Byval Data As Variant, Byval FirstCell As Range)
 	ThirdDimension = LBound(Data, 3)
 	If Err.Number = 0 Then
 		On Error Goto 0
-		Error.Throw "InsertDataRange requires a two-dimensional array."
+		Err.Raise vbObjectError + 660, "U_Data.InsertDataRange", "Data must be a two-dimensional array."
 		Exit Function
 	End If
 	Err.Clear
@@ -130,5 +130,5 @@ Public Function InsertDataRange(Byval Data As Variant, Byval FirstCell As Range)
 	Exit Function
 
 InvalidArray:
-	Error.Throw "InsertDataRange requires a non-empty, two-dimensional array."
+	Err.Raise vbObjectError + 661, "U_Data.InsertDataRange", "Data must be a non-empty, two-dimensional array."
 End Function

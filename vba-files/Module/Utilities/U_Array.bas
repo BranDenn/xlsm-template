@@ -70,7 +70,7 @@ Function FindIndex(arr As Variant, target As Variant) As Long
 	FindIndex = -1
 	If Not IsAllocated(arr) Then Exit Function
 	If Not IsOneDimensionalArray(arr) Then
-		Error.Throw "FindIndex requires a one-dimensional array."
+		Err.Raise vbObjectError + 687, "U_Array.FindIndex", "arr must be one-dimensional."
 		Exit Function
 	End If
 	If LBound(arr) < 0 Then

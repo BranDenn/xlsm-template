@@ -108,9 +108,3 @@ End Property
 Public Property Get Source() As String
 	Source = m_Source
 End Property
-
-
-
-
-
-

@@ -16,14 +16,14 @@ Option Explicit
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub ResizeTableRows(Byval myTable As ListObject, Byval targetRows As Long, Optional Byval DeleteOutside As Boolean = True)
-	If myTable Is Nothing Then Error.Throw "ResizeTableRows: Table reference object does Not exist."
-	If targetRows <= 0 Then Error.Throw "ResizeTableRows: targetRows must be greater than zero."
-	If myTable.HeaderRowRange Is Nothing Then Error.Throw "ResizeTableRows requires visible table headers."
+	If myTable Is Nothing Then Err.Raise vbObjectError + 680, "U_Table.ResizeTableRows", "Table reference object does Not exist."
+	If targetRows <= 0 Then Err.Raise vbObjectError + 681, "U_Table.ResizeTableRows", "targetRows must be greater than zero."
+	If myTable.HeaderRowRange Is Nothing Then Err.Raise vbObjectError + 682, "U_Table.ResizeTableRows", "Visible table headers are required."
 
 	Dim WS As Worksheet: Set WS = myTable.Parent
 	Dim maxRows As Long: maxRows = WS.Rows.Count - myTable.HeaderRowRange.Row
 	If myTable.ShowTotals Then maxRows = maxRows - 1
-	If targetRows > maxRows Then Error.Throw "ResizeTableRows: targetRows exceeds the available worksheet rows."
+	If targetRows > maxRows Then Err.Raise vbObjectError + 683, "U_Table.ResizeTableRows", "targetRows exceeds the available worksheet rows."
 
 	Dim oldRows As Long: oldRows = myTable.ListRows.Count
 	Dim oldData As Range
@@ -55,7 +55,7 @@ End Sub
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub ClearTable(Byval Table As ListObject)
-	If Table Is Nothing Then Error.Throw "ClearTable: Table reference object does Not exist."
+	If Table Is Nothing Then Err.Raise vbObjectError + 684, "U_Table.ClearTable", "Table reference object does Not exist."
 	If Table.ListRows.Count > 0 Then Table.DataBodyRange.Delete
 End Sub
 
@@ -66,8 +66,8 @@ End Sub
 ' RETURNS:     Long - One-based index of the matching table column.
 ' ==============================================================================
 Public Function GetColumnIndex(Byval Table As ListObject, Byval ColumnName As String) As Long
-	If Table Is Nothing Then Error.Throw "GetColumnIndex: Table reference object does Not exist."
-	If Len(Trim$(ColumnName)) = 0 Then Error.Throw "GetColumnIndex: ColumnName must Not be blank."
+	If Table Is Nothing Then Err.Raise vbObjectError + 685, "U_Table.GetColumnIndex", "Table reference object does Not exist."
+	If Len(Trim$(ColumnName)) = 0 Then Err.Raise vbObjectError + 686, "U_Table.GetColumnIndex", "ColumnName must Not be blank."
 
 	Dim TableColumn As ListColumn
 	For Each TableColumn In Table.ListColumns

@@ -117,7 +117,7 @@ End Function
 Public Function GetSheet(SheetName As String, Optional WB As Workbook) As Worksheet:
 	If WB Is Nothing Then Set WB = ThisWB
 	If Not SheetExists(SheetName, WB) Then
-		Error.Throw "The sheet """ & SheetName & """ does Not exist in the specified workbook."
+		Err.Raise vbObjectError + 668, "U_Sheet.GetSheet", "The sheet """ & SheetName & """ does Not exist in the specified workbook."
 	End If
 
 	Set GetSheet = WB.Worksheets(SheetName)
@@ -131,10 +131,10 @@ End Function
 ' ==============================================================================
 Public Function GetRange(Sheet As Worksheet, RangeName As String) As Range:
 	If Sheet Is Nothing Then
-		Error.Throw "Cannot retrieve range """ & RangeName & """ because the worksheet reference is Nothing."
+		Err.Raise vbObjectError + 669, "U_Sheet.GetRange", "Cannot retrieve range """ & RangeName & """ because the worksheet reference is Nothing."
 	End If
 	If Not RangeExists(Sheet, RangeName) Then
-		Error.Throw "The range """ & RangeName & """ does Not exist on sheet """ & Sheet.Name & """."
+		Err.Raise vbObjectError + 670, "U_Sheet.GetRange", "The range """ & RangeName & """ does Not exist on sheet """ & Sheet.Name & """."
 	End If
 
 	Set GetRange = Sheet.Range(RangeName)
@@ -148,10 +148,10 @@ End Function
 ' ==============================================================================
 Public Function GetTable(Sheet As Worksheet, TableName As String) As ListObject
 	If Sheet Is Nothing Then
-		Error.Throw "Cannot retrieve table """ & TableName & """ because the worksheet reference is Nothing."
+		Err.Raise vbObjectError + 671, "U_Sheet.GetTable", "Cannot retrieve table """ & TableName & """ because the worksheet reference is Nothing."
 	End If
 	If Not TableExists(Sheet, TableName) Then
-		Error.Throw "The table """ & TableName & """ does Not exist on sheet """ & Sheet.Name & """."
+		Err.Raise vbObjectError + 672, "U_Sheet.GetTable", "The table """ & TableName & """ does Not exist on sheet """ & Sheet.Name & """."
 	End If
 
 	Set GetTable = Sheet.ListObjects(TableName)
@@ -165,10 +165,10 @@ End Function
 ' ==============================================================================
 Public Function GetPivot(Sheet As Worksheet, PivotTableName As String) As PivotTable
 	If Sheet Is Nothing Then
-		Error.Throw "Cannot retrieve PivotTable """ & PivotTableName & """ because the worksheet reference is Nothing."
+		Err.Raise vbObjectError + 673, "U_Sheet.GetPivot", "Cannot retrieve PivotTable """ & PivotTableName & """ because the worksheet reference is Nothing."
 	End If
 	If Not PivotExists(Sheet, PivotTableName) Then
-		Error.Throw "The pivot table """ & PivotTableName & """ does Not exist on sheet """ & Sheet.Name & """."
+		Err.Raise vbObjectError + 674, "U_Sheet.GetPivot", "The pivot table """ & PivotTableName & """ does Not exist on sheet """ & Sheet.Name & """."
 	End If
 
 	Set GetPivot = Sheet.PivotTables(PivotTableName)
@@ -182,10 +182,10 @@ End Function
 ' ==============================================================================
 Public Function GetChart(Sheet As Worksheet, ChartName As String) As ChartObject
 	If Sheet Is Nothing Then
-		Error.Throw "Cannot retrieve chart """ & ChartName & """ because the worksheet reference is Nothing."
+		Err.Raise vbObjectError + 675, "U_Sheet.GetChart", "Cannot retrieve chart """ & ChartName & """ because the worksheet reference is Nothing."
 	End If
 	If Not ChartExists(Sheet, ChartName) Then
-		Error.Throw "The chart """ & ChartName & """ does Not exist on sheet """ & Sheet.Name & """."
+		Err.Raise vbObjectError + 676, "U_Sheet.GetChart", "The chart """ & ChartName & """ does Not exist on sheet """ & Sheet.Name & """."
 	End If
 
 	Set GetChart = Sheet.ChartObjects(ChartName)

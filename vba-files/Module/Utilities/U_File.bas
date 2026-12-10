@@ -2,12 +2,182 @@
 
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
-' DESCRIPTION: Works With file paths, folders, And directory searches.
+' DESCRIPTION: Works With file paths, folders, directory searches, And pickers.
 ' ==============================================================================
 
 Option Explicit
 
 Private Declare PtrSafe Function GetFullPathName Lib "kernel32" Alias "GetFullPathNameW" (ByVal FileName As LongPtr, ByVal BufferLength As Long, ByVal Buffer As LongPtr, ByVal FilePart As LongPtr) As Long
+
+' ==============================================================================
+' DESCRIPTION: Prompts for one file without opening it.
+' INPUTS:      Extensions (Variant, Optional) - Array of extensions such as
+'              "xlsx", ".xlsx", Or "*.xlsx"; omitted Or empty array allows all.
+'              InitialFolder (String, Optional) - Existing starting folder.
+'              Title (String, Optional) - Dialog title.
+' RETURNS:     String - Full path, Or blank on cancel.
+'              Selections are checked case-insensitively against the final
+'              extension; invalid inputs Or selections raise an error.
+' ==============================================================================
+Public Function SelectFile(Optional ByVal Extensions As Variant, Optional ByVal InitialFolder As String = "", Optional ByVal Title As String = "") As String
+	If IsMissing(Extensions) Then Extensions = Array()
+	Dim Paths As Variant: Paths = PickPaths(msoFileDialogFilePicker, False, InitialFolder, Title, Extensions)
+	If UBound(Paths) >= LBound(Paths) Then SelectFile = Paths(LBound(Paths))
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Prompts for one Or more files without opening them.
+' INPUTS:      Extensions (Variant, Optional) - Array of extensions such as
+'              "xlsx", ".xlsx", Or "*.xlsx"; omitted Or empty array allows all.
+'              InitialFolder (String, Optional) - Existing starting folder.
+'              Title (String, Optional) - Dialog title.
+' RETURNS:     Variant - Zero-based array of full paths, Or Array() on cancel.
+'              Selections are checked case-insensitively against the final
+'              extension; invalid inputs Or selections raise an error.
+' ==============================================================================
+Public Function SelectFiles(Optional ByVal Extensions As Variant, Optional ByVal InitialFolder As String = "", Optional ByVal Title As String = "") As Variant
+	If IsMissing(Extensions) Then Extensions = Array()
+	SelectFiles = PickPaths(msoFileDialogFilePicker, True, InitialFolder, Title, Extensions)
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Prompts for one folder without opening it.
+' INPUTS:      InitialFolder (String, Optional) - Existing starting folder.
+'              Title (String, Optional) - Dialog title.
+' RETURNS:     String - Full folder path, Or blank on cancel.
+'              Invalid inputs and dialog errors are propagated.
+' ==============================================================================
+Public Function SelectFolder(Optional ByVal InitialFolder As String = "", Optional ByVal Title As String = "") As String
+	Dim Paths As Variant: Paths = PickPaths(msoFileDialogFolderPicker, False, InitialFolder, Title, Array())
+	If UBound(Paths) >= LBound(Paths) Then SelectFolder = Paths(LBound(Paths))
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Displays a file Or folder picker and collects its selected paths.
+' INPUTS:      PickerType (MsoFileDialogType) - File Or folder picker.
+'              AllowMultiple (Boolean) - Whether multiple files may be selected.
+'              InitialFolder (String) - Existing starting folder, Or blank.
+'              Title (String) - Dialog title, Or blank for the default.
+'              Extensions (Variant) - Array of allowed file extensions.
+' RETURNS:     Variant - Zero-based array of paths, Or Array() on cancel.
+'              Invalid inputs and selections outside the extensions raise an error.
+'              Excel retains the configured dialog properties after this call.
+' ==============================================================================
+Private Function PickPaths(ByVal PickerType As MsoFileDialogType, ByVal AllowMultiple As Boolean, ByVal InitialFolder As String, ByVal Title As String, ByVal Extensions As Variant) As Variant
+	Dim Allowed As New Collection
+	Dim Patterns As String: Patterns = NormalizeExtensions(Extensions, Allowed)
+
+	If Len(InitialFolder) > 0 Then
+		InitialFolder = AbsoluteFolderPath(InitialFolder)
+		If Not FolderExists(InitialFolder) Then
+			Err.Raise 76, "U_File.PickPaths", "Initial folder does not exist: " & InitialFolder
+		End If
+		If Right$(InitialFolder, 1) <> "\" Then InitialFolder = InitialFolder & "\"
+		If Len(InitialFolder) > 256 Then
+			Err.Raise 5, "U_File.PickPaths", "Initial folder exceeds the file dialog's 256-character limit."
+		End If
+	End If
+
+	If Len(Title) = 0 Then
+		If PickerType = msoFileDialogFolderPicker Then
+			Title = "Select a folder"
+		ElseIf AllowMultiple Then
+			Title = "Select files"
+		Else
+			Title = "Select a file"
+		End If
+	End If
+
+	Dim Dialog As Office.FileDialog: Set Dialog = Application.FileDialog(PickerType)
+	With Dialog
+		.Title = Title
+		.InitialFileName = InitialFolder
+		If PickerType = msoFileDialogFilePicker Then
+			.AllowMultiSelect = AllowMultiple
+			.Filters.Clear
+			If Len(Patterns) = 0 Then
+				.Filters.Add "All files", "*.*"
+			Else
+				.Filters.Add "Supported files", Patterns
+			End If
+			.FilterIndex = 1
+		End If
+
+		If .Show <> -1 Then
+			PickPaths = Array()
+			Exit Function
+		End If
+		If .SelectedItems.Count = 0 Then
+			Err.Raise 5, "U_File.PickPaths", "The dialog returned no selected paths."
+		End If
+
+		Dim Paths() As Variant
+		ReDim Paths(0 To .SelectedItems.Count - 1)
+		Dim Index As Long
+		For Index = 1 To .SelectedItems.Count
+			Dim SelectedPath As String: SelectedPath = .SelectedItems(Index)
+			If Allowed.Count > 0 Then
+				Dim SelectedExtension As String: SelectedExtension = GetExtension(SelectedPath)
+				Dim AllowedExtension As Variant
+				Dim Matches As Boolean: Matches = False
+				For Each AllowedExtension In Allowed
+					If StrComp(SelectedExtension, CStr(AllowedExtension), vbTextCompare) = 0 Then
+						Matches = True
+						Exit For
+					End If
+				Next AllowedExtension
+				If Not Matches Then
+					Err.Raise 5, "U_File.PickPaths", "Selected file has an unsupported extension: " & SelectedPath
+				End If
+			End If
+			Paths(Index - 1) = SelectedPath
+		Next Index
+		PickPaths = Paths
+	End With
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Validates extensions and builds a combined file dialog filter.
+' INPUTS:      Extensions (Variant) - Array of extension strings.
+'              Allowed (Collection) - Receives normalized extensions without dots.
+' RETURNS:     String - Semicolon-separated patterns, Or blank for an empty array.
+'              Invalid extensions raise an error.
+' ==============================================================================
+Private Function NormalizeExtensions(ByVal Extensions As Variant, ByVal Allowed As Collection) As String
+	If Not IsArray(Extensions) Then
+		Err.Raise 5, "U_File.NormalizeExtensions", "Extensions must be an array of strings."
+	End If
+	If UBound(Extensions) < LBound(Extensions) Then Exit Function
+
+	Dim Item As Variant
+	For Each Item In Extensions
+		If VarType(Item) <> vbString Then
+			Err.Raise 5, "U_File.NormalizeExtensions", "Each extension must be a string."
+		End If
+		Dim Extension As String: Extension = Trim$(Item)
+		If Left$(Extension, 2) = "*." Then
+			Extension = Mid$(Extension, 3)
+		ElseIf Left$(Extension, 1) = "." Then
+			Extension = Mid$(Extension, 2)
+		End If
+		If Len(Extension) = 0 Or Extension <> Trim$(Extension) Then
+			Err.Raise 5, "U_File.NormalizeExtensions", "Extensions must contain a nonblank extension name."
+		End If
+
+		Dim Index As Long
+		For Index = 1 To Len(Extension)
+			Dim Character As String: Character = Mid$(Extension, Index, 1)
+			Dim Code As Long: Code = AscW(Character)
+			If InStr(1, "\/:*?""<>|;.", Character, vbBinaryCompare) > 0 Or (Code >= 0 And Code < 32) Then
+				Err.Raise 5, "U_File.NormalizeExtensions", "Invalid extension: " & CStr(Item)
+			End If
+		Next Index
+
+		Allowed.Add Extension
+		If Len(NormalizeExtensions) > 0 Then NormalizeExtensions = NormalizeExtensions & ";"
+		NormalizeExtensions = NormalizeExtensions & "*." & Extension
+	Next Item
+End Function
 
 ' ==============================================================================
 ' DESCRIPTION: Checks whether a path identifies an existing file.

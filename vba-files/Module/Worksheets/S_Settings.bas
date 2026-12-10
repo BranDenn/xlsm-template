@@ -57,22 +57,22 @@ Public Function PropsTable() As ListObject: Set PropsTable = U_Sheet.GetTable(WS
 ' ==============================================================================
 Public Function GetColumnValue(Table As ListObject, Key As String, ReturnColumn As Long) As Variant
 	If Table Is Nothing Then
-		Error.Throw "Cannot find key '" & Key & "' because the table reference is Nothing."
+		Err.Raise vbObjectError + 664, "S_Settings.GetColumnValue", "Cannot find key '" & Key & "' because the table reference is Nothing."
 		Exit Function
 	End If
 	If ReturnColumn < 1 Or ReturnColumn > Table.ListColumns.Count Then
-		Error.Throw "Column index " & ReturnColumn & " is outside table '" & Table.Name & "'."
+		Err.Raise vbObjectError + 665, "S_Settings.GetColumnValue", "Column index " & ReturnColumn & " is outside table '" & Table.Name & "'."
 		Exit Function
 	End If
 	If Table.ListRows.Count = 0 Then
-		Error.Throw "Key '" & Key & "' was Not found in empty table '" & Table.Name & "'."
+		Err.Raise vbObjectError + 666, "S_Settings.GetColumnValue", "Key '" & Key & "' was Not found in empty table '" & Table.Name & "'."
 		Exit Function
 	End If
 
 	Dim FoundTableRow As Variant
 	FoundTableRow = Application.Match(Key, Table.DataBodyRange.Columns(1), 0)
 
-	If IsError(FoundTableRow) Then Error.Throw "Key '" & Key & "' was Not found in Table '" & Table.Name & "'."
+	If IsError(FoundTableRow) Then Err.Raise vbObjectError + 667, "S_Settings.GetColumnValue", "Key '" & Key & "' was Not found in Table '" & Table.Name & "'."
 
 	Dim ColumnValue As Variant
 	ColumnValue = Table.DataBodyRange.Cells(FoundTableRow, ReturnColumn).value

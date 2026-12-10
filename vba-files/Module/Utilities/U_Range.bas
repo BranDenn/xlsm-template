@@ -61,7 +61,7 @@ Public Function GetHeaderRange(Byval DataRange As Range, Optional Byval RowAmoun
 	' Check If the input range is valid
 	If DataRange Is Nothing Then Exit Function
 	If DataRange.Areas.Count <> 1 Then
-		Error.Throw "GetHeaderRange requires a contiguous data range.", "U_Range.GetHeaderRange"
+		Err.Raise vbObjectError + 678, "U_Range.GetHeaderRange", "A contiguous data range is required."
 		Exit Function
 	End If
 
@@ -84,7 +84,7 @@ Public Function GetBodyRange(Byval DataRange As Range, Optional Byval SkipRowAmo
 	' Check If the input range is valid
 	If DataRange Is Nothing Then Exit Function
 	If DataRange.Areas.Count <> 1 Then
-		Error.Throw "GetBodyRange requires a contiguous data range.", "U_Range.GetBodyRange"
+		Err.Raise vbObjectError + 679, "U_Range.GetBodyRange", "A contiguous data range is required."
 		Exit Function
 	End If
 	If SkipRowAmount < 0 Then Exit Function

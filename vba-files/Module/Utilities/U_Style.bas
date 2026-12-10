@@ -63,7 +63,7 @@ End Sub
 ' ==============================================================================
 Public Sub CreateHeader(Byval R As Range, Optional Byval Filter As Boolean = True)
 	If R Is Nothing Then
-		Error.Throw "CreateHeader requires a dataset range."
+		Err.Raise vbObjectError + 662, "U_Style.CreateHeader", "A dataset range is required."
 		Exit Sub
 	End If
 
@@ -76,7 +76,8 @@ Public Sub CreateHeader(Byval R As Range, Optional Byval Filter As Boolean = Tru
 		For i = 1 To R.Columns.Count
 			Set col = R.Columns(i)
 			If IsError(col.Cells(1, 1).Value) Then
-				Error.Throw "CreateHeader found an error value in the header at " & col.Cells(1, 1).Address(False, False) & "."
+				Err.Raise vbObjectError + 663, "U_Style.CreateHeader", _
+					"An error value was found in the header at " & col.Cells(1, 1).Address(False, False) & "."
 				Exit Sub
 			End If
 		Next i
