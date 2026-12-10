@@ -19,9 +19,9 @@ Standard modules contain shared helpers and worksheet-specific workflows.
 | [U_Range.bas](./Utilities/U_Range.bas) | Compares, validates, and extracts worksheet ranges. |
 | [U_Sheet.bas](./Utilities/U_Sheet.bas) | Accesses workbooks, worksheets, and workbook objects. |
 | [U_Style.bas](./Utilities/U_Style.bas) | Applies borders and header formatting to worksheet ranges. |
-| [U_Table.bas](./Utilities/U_Table.bas) | Resizes, clears, and converts Excel tables. |
-| [U_Time.bas](./Utilities/U_Time.bas) | Measures elapsed time and formats durations and timestamps. |
-| [U_Window.bas](./Utilities/U_Window.bas) | Finds, activates, moves, snaps, and closes application windows. |
+| [U_Table.bas](./Utilities/U_Table.bas) | Resizes, clears, looks up columns in, and converts Excel tables. |
+| [U_Time.bas](./Utilities/U_Time.bas) | Measures elapsed time, waits in milliseconds, and formats durations and timestamps. |
+| [U_Window.bas](./Utilities/U_Window.bas) | Finds, waits for, activates, minimizes, maximizes, restores, resizes, moves, snaps, and closes application windows. |
 
 ## Worksheets
 

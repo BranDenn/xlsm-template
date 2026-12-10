@@ -2,7 +2,7 @@
 
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
-' DESCRIPTION: Measures elapsed time And formats durations And timestamps.
+' DESCRIPTION: Measures elapsed time, waits in milliseconds, And formats durations and timestamps.
 ' ==============================================================================
 
 Option Explicit
@@ -10,9 +10,11 @@ Option Explicit
 #If VBA7 Then
 Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (Byref lpPerformanceCount As Currency) As Long
 Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (Byref lpFrequency As Currency) As Long
+Private Declare PtrSafe Sub Sleep Lib "kernel32" (Byval dwMilliseconds As Long)
 #Else
 Private Declare Function QueryPerformanceCounter Lib "kernel32" (Byref lpPerformanceCount As Currency) As Long
 Private Declare Function QueryPerformanceFrequency Lib "kernel32" (Byref lpFrequency As Currency) As Long
+Private Declare Sub Sleep Lib "kernel32" (Byval dwMilliseconds As Long)
 #End If
 
 ' ==============================================================================
@@ -55,6 +57,19 @@ End Function
 Public Function GetTimeTaken(StartTime As Double) As Double
 	GetTimeTaken = GetPerformanceTime() - StartTime
 End Function
+
+' ==============================================================================
+' DESCRIPTION: Pauses execution using Windows Sleep for the requested duration.
+' INPUTS:      Milliseconds (Long) - Nonnegative pause duration; Excel events are not processed.
+' RETURNS:     None.
+' ==============================================================================
+Public Sub WaitMilliseconds(Byval Milliseconds As Long)
+	If Milliseconds < 0 Then
+		Err.Raise vbObjectError + 1002, "U_Time.WaitMilliseconds", "Milliseconds must be zero or greater."
+	End If
+
+	Sleep Milliseconds
+End Sub
 
 ' ==============================================================================
 ' DESCRIPTION: Rounds an elapsed time value To a specified precision.

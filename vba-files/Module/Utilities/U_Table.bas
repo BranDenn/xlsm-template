@@ -60,6 +60,28 @@ Public Sub ClearTable(Byval Table As ListObject)
 End Sub
 
 ' ==============================================================================
+' DESCRIPTION: Returns a table column index by its header.
+' INPUTS:      Table (ListObject) - Table containing the column.
+'              ColumnName (String) - Header text to find.
+' RETURNS:     Long - One-based index of the matching table column.
+' ==============================================================================
+Public Function GetColumnIndex(Byval Table As ListObject, Byval ColumnName As String) As Long
+	If Table Is Nothing Then Error.Throw "GetColumnIndex: Table reference object does Not exist."
+	If Len(Trim$(ColumnName)) = 0 Then Error.Throw "GetColumnIndex: ColumnName must Not be blank."
+
+	Dim TableColumn As ListColumn
+	For Each TableColumn In Table.ListColumns
+		If StrComp(TableColumn.Name, ColumnName, vbTextCompare) = 0 Then
+			GetColumnIndex = TableColumn.Index
+			Exit Function
+		End If
+	Next TableColumn
+
+	Err.Raise vbObjectError + 652, "U_Table.GetColumnIndex", _
+		"Column """ & ColumnName & """ was not found in table """ & Table.Name & """."
+End Function
+
+' ==============================================================================
 ' DESCRIPTION: Converts selected ListObject columns into a Dictionary.
 ' INPUTS:      Tbl (ListObject) - Table To read.
 '              KeyColNameOrIndex (Variant) - Key column name Or index.

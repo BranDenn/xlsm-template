@@ -41,18 +41,18 @@ End Sub
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub Add(Byval Cell As Range, Byval Description As String)
-	If Cell Is Nothing Then Err.Raise vbObjectError + 700, "NoteObj.Add", "A cell is required."
-	If Cell.CountLarge <> 1 Then Err.Raise vbObjectError + 701, "NoteObj.Add", "The target must be a single cell."
+	If Cell Is Nothing Then Err.Raise vbObjectError + 700, "C_Note.Add", "A cell is required."
+	If Cell.CountLarge <> 1 Then Err.Raise vbObjectError + 701, "C_Note.Add", "The target must be a single cell."
 	If Width <= 0 Or Padding < 0 Or Width <= 2 * Padding Then
-		Err.Raise vbObjectError + 702, "NoteObj.Add", "Width must exceed twice the nonnegative padding."
+		Err.Raise vbObjectError + 702, "C_Note.Add", "Width must exceed twice the nonnegative padding."
 	End If
 	If FontSize <= 0 Or Len(Trim$(FontName)) = 0 Or BorderWeight <= 0 Then
-		Err.Raise vbObjectError + 703, "NoteObj.Add", "Font name, font size, And border weight must be valid."
+		Err.Raise vbObjectError + 703, "C_Note.Add", "Font name, font size, And border weight must be valid."
 	End If
 	If BackgroundColor < 0 Or BackgroundColor > &HFFFFFF Or _
 		BorderColor < 0 Or BorderColor > &HFFFFFF Or _
 		FontColor < 0 Or FontColor > &HFFFFFF Then
-		Err.Raise vbObjectError + 704, "NoteObj.Add", "Colors must be RGB values."
+		Err.Raise vbObjectError + 704, "C_Note.Add", "Colors must be RGB values."
 	End If
 
 	Dim noteHeight As Single
@@ -134,7 +134,7 @@ Private Function MeasureHeight(Byval Sheet As Worksheet, Byval Description As St
 		Dim textHeight As Single
 		textHeight = .TextRange.BoundHeight
 		If Len(Description) > 0 And (textHeight <= 0 Or textHeight >= measureShape.Height) Then
-			Err.Raise vbObjectError + 705, "NoteObj.Add", "The note text could Not be measured within the supported height."
+			Err.Raise vbObjectError + 705, "C_Note.Add", "The note text could Not be measured within the supported height."
 		End If
 	End With
 

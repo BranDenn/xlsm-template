@@ -151,10 +151,10 @@ End Function
 ' ==============================================================================
 ' DESCRIPTION: Keeps values matching the supplied criteria.
 ' INPUTS:      Values (Variant) - Allocated one-dimensional array.
-'              Criteria (CriteriaObj) - Conditions To apply To each value.
+'              Criteria (C_Criteria) - Conditions To apply To each value.
 ' RETURNS:     Variant - One-dimensional array With the original lower bound, Or Empty.
 ' ==============================================================================
-Public Function FilterValues(Byval Values As Variant, Byval Criteria As CriteriaObj) As Variant
+Public Function FilterValues(Byval Values As Variant, Byval Criteria As C_Criteria) As Variant
 	If Not IsOneDimensionalArray(Values) Then
 		Err.Raise vbObjectError + 530, "U_Array.FilterValues", "Values must be an allocated one-dimensional array."
 	End If
@@ -186,11 +186,11 @@ End Function
 ' ==============================================================================
 ' DESCRIPTION: Keeps rows matching the supplied column filters.
 ' INPUTS:      SourceArray (Variant) - Allocated two-dimensional array.
-'              Filters (FiltersObj) - Column criteria And match mode.
+'              Filters (C_Filters) - Column criteria And match mode.
 '              SkipRowsCount (Long, Optional) - Leading rows To preserve.
 ' RETURNS:     Variant - Two-dimensional array With original lower bounds, Or Empty.
 ' ==============================================================================
-Public Function FilterRows(Byval SourceArray As Variant, Byval Filters As FiltersObj, Optional Byval SkipRowsCount As Long = 0) As Variant
+Public Function FilterRows(Byval SourceArray As Variant, Byval Filters As C_Filters, Optional Byval SkipRowsCount As Long = 0) As Variant
 	If Not IsTwoDimensionalArray(SourceArray) Then
 		Err.Raise vbObjectError + 532, "U_Array.FilterRows", "SourceArray must be an allocated two-dimensional array."
 	End If

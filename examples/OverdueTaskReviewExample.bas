@@ -26,7 +26,7 @@ Public Sub RunOverdueTaskReviewExample()
     U_Style.CreateBorders data
     report.Columns("C").NumberFormat = "yyyy-mm-dd"
 
-    Dim reviewNote As New NoteObj
+    Dim reviewNote As New C_Note
     reviewNote.Width = 280
     reviewNote.Padding = 10
     reviewNote.BackgroundColor = RGB(255, 248, 220)

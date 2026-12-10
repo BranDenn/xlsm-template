@@ -1,18 +1,21 @@
 # Excel VBA Template
 
-This repository is a starter layout for developers building or extending an Excel macro-enabled workbook. VBA source is kept as plain-text files in the directory configured by `src` in `config.json`, so it can be reviewed and versioned independently of the workbook.
+This repository is a starter layout for developers building or extending an Excel macro-enabled workbook. VBA source is kept as plain-text files in the directory configured by `vba_folder` in `config.json`, so it can be reviewed and versioned independently of the workbook.
 
 ## Prerequisites and setup
 
 - Use Windows with desktop Excel and VBA enabled, and install the [XVBA extension for VS Code](https://marketplace.visualstudio.com/items?itemName=local-smart.excel-live-server).
-- The configured template workbook has the required VBA references enabled. If you use your own workbook, open the VBA editor, choose **Tools > References**, and enable **Microsoft Scripting Runtime** for the project's `Dictionary` types and **Microsoft ActiveX Data Objects Library (ADODB)** to compile `MetricObj`.
-- Running `MetricObj`'s metric logger also requires the Microsoft ACE OLEDB provider and a configured metrics database.
+- The configured template workbook has the required VBA references enabled. If you use your own workbook, open the VBA editor, choose **Tools > References**, and enable **Microsoft Scripting Runtime** for the project's `Dictionary` types and **Microsoft ActiveX Data Objects Library (ADODB)** to compile `C_Metric`.
+- Running `C_Metric`'s metric logger also requires the Microsoft ACE OLEDB provider and a configured metrics database.
 
-The `workbook` and `src` entries in `config.json` identify this repository's workbook and source directory. Change either value only if you rename or move the workbook or source directory. XVBA's guide uses `excel_file` and `vba_folder` in its configuration example, rather than these names; ensure the extension targets the same paths.
+The root [`config.json`](./config.json) includes the fields used by XVBA's bootstrap configuration:
 
-Treat the directory configured by `src` as the canonical text source for VBA changes. Use XVBA's **Export VBA** or Live Server to send source changes into the workbook. If you edit VBA in Excel, use **Import VBA** to bring those changes back to the source directory before committing. Review changes before synchronization to avoid overwriting work, and save the workbook after updating it. See the [XVBA setup and command guide](https://marketplace.visualstudio.com/items?itemName=local-smart.excel-live-server#overview).
+- `app_name` identifies the XVBA project.
+- `excel_file` is the workbook path relative to the workspace. Replace `MyWorkbook.xlsm` with your workbook's filename if it differs.
+- `vba_folder` is the VBA source directory relative to the workspace; this template uses `vba-files`.
+- `author` is repository-specific metadata used in the author comment at the top of new VBA source files. Set it to your name or leave it empty; changing it does not update existing files.
 
-Optionally set `author` in `config.json` to your name. AI assistants use it in the author comment at the top of new VBA source files; changing this value does not automatically update existing files.
+Treat the directory configured by `vba_folder` as the canonical text source for VBA changes. Use XVBA's **Export VBA** or Live Server to send source changes into the workbook. If you edit VBA in Excel, use **Import VBA** to bring those changes back to the source directory before committing. Review changes before synchronization to avoid overwriting work, and save the workbook after updating it. See the [XVBA setup and command guide](https://marketplace.visualstudio.com/items?itemName=local-smart.excel-live-server#overview).
 
 ## VBA source
 
@@ -31,9 +34,9 @@ Contributor workflow and AI-agent instructions are in [`AGENTS.md`](./AGENTS.md)
 
 ## Workbook
 
-The workbook configured by `workbook` in `config.json` is the host for worksheets, tables, named ranges, and the VBA project. Add or update those workbook objects in Excel. Excel's temporary lock files are ignored by Git.
+The workbook configured by `excel_file` in `config.json` is the host for worksheets, tables, named ranges, and the VBA project. Add or update those workbook objects in Excel. Excel's temporary lock files are ignored by Git.
 
-The included worksheet modules use a `Main` worksheet and a `Settings` worksheet. `Settings` contains `DevTable`, whose first column lists development users, and `PropsTable`, whose first column contains property keys and second column contains values. `MetricObj` reads the `MetricsDB` and `MetricsDBPassword` properties and writes to a `Metrics` table in the configured database. Keep credentials and workbook secrets out of source control.
+The included worksheet modules use a `Main` worksheet and a `Settings` worksheet. `Settings` contains `DevTable`, whose first column lists development users, and `PropsTable`, whose first column contains property keys and second column contains values. `C_Metric` reads the `MetricsDB` and `MetricsDBPassword` properties and writes to a `Metrics` table in the configured database. Keep credentials and workbook secrets out of source control.
 
 ## Examples
 

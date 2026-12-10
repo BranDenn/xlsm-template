@@ -2,7 +2,7 @@
 
 ' ==============================================================================
 ' AUTHOR: BranDenn (https://github.com/BranDenn)
-' DESCRIPTION: Identifies, activates, moves, snaps, And closes application windows.
+' DESCRIPTION: Finds, waits for, activates, changes state, resizes, moves, snaps, And closes application windows.
 ' ==============================================================================
 
 Option Explicit
@@ -69,8 +69,11 @@ Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (Byr
 Private Const GA_ROOT As Long = 2
 Private Const MONITOR_DEFAULTTONEAREST As Long = 2
 Private Const SWP_NOSIZE As Long = &H1
+Private Const SWP_NOMOVE As Long = &H2
 Private Const SWP_NOZORDER As Long = &H4
 Private Const SWP_NOACTIVATE As Long = &H10
+Private Const SW_MAXIMIZE As Long = 3
+Private Const SW_MINIMIZE As Long = 6
 Private Const SW_RESTORE As Long = 9
 Private Const WM_CLOSE As Long = &H10
 
@@ -133,6 +136,47 @@ Public Function WindowExists(Byval WindowTitle As String) As Boolean
 End Function
 
 ' ==============================================================================
+' DESCRIPTION: Waits for a window with an exact title, or raises when the timeout expires.
+' INPUTS:      WindowTitle (String) - Exact title of the window to find.
+'              TimeoutMilliseconds (Long, Optional) - Maximum wait; defaults to 10000.
+' RETURNS:     LongPtr - Handle of the matching window.
+' ==============================================================================
+Public Function WaitForWindow(Byval WindowTitle As String, Optional Byval TimeoutMilliseconds As Long = 10000) As LongPtr
+	If Len(WindowTitle) = 0 Then
+		Err.Raise vbObjectError + 653, "U_Window.WaitForWindow", "A nonempty window title is required."
+	End If
+	If TimeoutMilliseconds < 0 Then
+		Err.Raise vbObjectError + 654, "U_Window.WaitForWindow", "TimeoutMilliseconds must be zero or greater."
+	End If
+
+	Const PollIntervalMilliseconds As Long = 50
+	Dim started As Double: started = U_Time.StartTimer()
+	Dim elapsedMilliseconds As Double
+	Dim waitMilliseconds As Long
+	Dim hwnd As LongPtr
+	Do
+		hwnd = FindWindow(0, StrPtr(WindowTitle))
+		If hwnd <> 0 Then
+			WaitForWindow = hwnd
+			Exit Function
+		End If
+		elapsedMilliseconds = U_Time.GetTimeTaken(started) * 1000
+		If elapsedMilliseconds >= TimeoutMilliseconds Then Exit Do
+
+		DoEvents
+		waitMilliseconds = PollIntervalMilliseconds
+		If TimeoutMilliseconds - elapsedMilliseconds < waitMilliseconds Then
+			waitMilliseconds = CLng(Fix(TimeoutMilliseconds - elapsedMilliseconds))
+			If waitMilliseconds < 1 Then waitMilliseconds = 1
+		End If
+		U_Time.WaitMilliseconds waitMilliseconds
+	Loop
+
+	Err.Raise vbObjectError + 655, "U_Window.WaitForWindow", _
+		"Timed out waiting for window: " & WindowTitle
+End Function
+
+' ==============================================================================
 ' DESCRIPTION: Posts a graceful close request without waiting For the window To Exit.
 ' INPUTS:      hwnd (LongPtr) - Valid top-level window To close.
 ' RETURNS:     None.
@@ -144,6 +188,66 @@ Public Sub CloseWindow(Byval hwnd As LongPtr)
 	If PostMessage(hwnd, WM_CLOSE, 0, 0) = 0 Then
 		Err.Raise vbObjectError + 612, "U_Window.CloseWindow", "Windows could Not post the close request."
 	End If
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Minimizes a visible top-level window; Windows activates another window.
+' INPUTS:      hwnd (LongPtr) - Handle of the target window.
+' RETURNS:     None.
+' ==============================================================================
+Public Sub MinimizeWindow(Byval hwnd As LongPtr)
+	SetWindowState hwnd, SW_MINIMIZE, "U_Window.MinimizeWindow"
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Maximizes a visible top-level window And requests activation.
+' INPUTS:      hwnd (LongPtr) - Handle of the target window.
+' RETURNS:     None.
+' ==============================================================================
+Public Sub MaximizeWindow(Byval hwnd As LongPtr)
+	SetWindowState hwnd, SW_MAXIMIZE, "U_Window.MaximizeWindow"
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Restores a visible top-level window To normal size And requests activation.
+' INPUTS:      hwnd (LongPtr) - Handle of the target window.
+' RETURNS:     None.
+' ==============================================================================
+Public Sub RestoreWindow(Byval hwnd As LongPtr)
+	SetWindowState hwnd, SW_RESTORE, "U_Window.RestoreWindow"
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Changes a visible top-level window's state And verifies the result.
+' INPUTS:      hwnd (LongPtr) - Handle of the target window.
+'              Command (Long) - Windows show command For the requested state.
+'              ErrorSource (String) - Source To report If the operation fails.
+' RETURNS:     None.
+' ==============================================================================
+Private Sub SetWindowState(Byval hwnd As LongPtr, Byval Command As Long, Byval ErrorSource As String)
+	If IsWindow(hwnd) = 0 Or GetAncestor(hwnd, GA_ROOT) <> hwnd Or IsWindowVisible(hwnd) = 0 Then
+		Err.Raise vbObjectError + 633, ErrorSource, "A visible top-level window is required."
+	End If
+	If Command <> SW_MINIMIZE And Command <> SW_MAXIMIZE And Command <> SW_RESTORE Then
+		Err.Raise vbObjectError + 634, ErrorSource, "The window state command is invalid."
+	End If
+
+	Dim previousVisibility As Long
+	previousVisibility = ShowWindow(hwnd, Command)
+	If IsWindow(hwnd) = 0 Or IsWindowVisible(hwnd) = 0 Then
+		Err.Raise vbObjectError + 634, ErrorSource, "Windows could Not verify the target window's state."
+	End If
+
+	Select Case Command
+		Case SW_MINIMIZE
+			If IsIconic(hwnd) = 0 Then Err.Raise vbObjectError + 634, ErrorSource, "Windows could Not minimize the target window."
+		Case SW_MAXIMIZE
+			If IsZoomed(hwnd) = 0 Then Err.Raise vbObjectError + 634, ErrorSource, "Windows could Not maximize the target window."
+		Case SW_RESTORE
+			If IsIconic(hwnd) <> 0 Or IsZoomed(hwnd) <> 0 Then
+				Err.Raise vbObjectError + 634, ErrorSource, "Windows could Not restore the target window."
+			End If
+	End Select
 End Sub
 
 ' ==============================================================================
@@ -230,6 +334,35 @@ Public Sub MoveWindow(Byval hwnd As LongPtr, Byval X As Long, Byval Y As Long)
 	Dim Rect As WindowRect
 	GetMovableWindowRect hwnd, Rect
 	SetWindowPosition hwnd, X, Y, Rect
+End Sub
+
+' ==============================================================================
+' DESCRIPTION: Resizes a restored top-level window without moving Or activating it.
+' INPUTS:      hwnd (LongPtr) - Handle of the target window.
+'              Width (Long) - Positive outer window width in pixels.
+'              Height (Long) - Positive outer window height in pixels.
+' RETURNS:     None.
+' ==============================================================================
+Public Sub ResizeWindow(Byval hwnd As LongPtr, Byval Width As Long, Byval Height As Long)
+	If Width <= 0 Or Height <= 0 Then
+		Err.Raise vbObjectError + 635, "U_Window.ResizeWindow", "The window width And height must be positive."
+	End If
+
+	Dim Original As WindowRect
+	GetMovableWindowRect hwnd, Original
+	If SetWindowPos(hwnd, 0, 0, 0, Width, Height, SWP_NOMOVE Or SWP_NOZORDER Or SWP_NOACTIVATE) = 0 Then
+		Err.Raise vbObjectError + 636, "U_Window.ResizeWindow", "Windows could Not resize the window."
+	End If
+
+	Dim Result As WindowRect
+	If GetWindowRect(hwnd, Result) = 0 Then
+		Err.Raise vbObjectError + 637, "U_Window.ResizeWindow", "Windows could Not verify the window size."
+	End If
+	If Result.Left <> Original.Left Or Result.Top <> Original.Top Or _
+		CDbl(Result.Right) - CDbl(Result.Left) <> CDbl(Width) Or _
+		CDbl(Result.Bottom) - CDbl(Result.Top) <> CDbl(Height) Then
+		Err.Raise vbObjectError + 638, "U_Window.ResizeWindow", "The window did Not retain the requested position And size."
+	End If
 End Sub
 
 ' ==============================================================================
@@ -348,7 +481,7 @@ Private Sub GetMovableWindowRect(Byval hwnd As LongPtr, Byref Rect As WindowRect
 		Err.Raise vbObjectError + 587, "U_Window.GetMovableWindowRect", "A valid top-level window is required."
 	End If
 	If IsIconic(hwnd) <> 0 Or IsZoomed(hwnd) <> 0 Then
-		Err.Raise vbObjectError + 588, "U_Window.GetMovableWindowRect", "Restore the window before moving it."
+		Err.Raise vbObjectError + 588, "U_Window.GetMovableWindowRect", "Restore the window before moving Or resizing it."
 	End If
 End Sub
 

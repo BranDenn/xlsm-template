@@ -1,5 +1,6 @@
 {
-	"author": "",
-	"workbook": "MyWorkbook.xlsm",
-	"src": "vba-files"
+	"app_name": "XVBA",
+	"excel_file": "MyWorkbook.xlsm",
+	"vba_folder": "vba-files",
+	"author": ""
 }

@@ -97,9 +97,9 @@ End Function
 ' ==============================================================================
 ' DESCRIPTION: Retrieves a Property value from the Settings properties table.
 ' INPUTS:      Key (String) - Property key To look up.
-' RETURNS:     String - Value associated With the key.
+' RETURNS:     Variant - Value associated With the key, in its stored type.
 ' ==============================================================================
-Public Function GetProp(Key As String) As String
+Public Function GetProp(Key As String) As Variant
 	GetProp = GetColumnValue(PropsTable, Key, 2)
 End Function
 

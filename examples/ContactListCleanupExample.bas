@@ -18,7 +18,7 @@ Public Sub RunContactListCleanupExample()
     addresses(index) = LCase$(Trim$(CStr(addresses(index))))
     Next index
 
-    Dim nonblank As New CriteriaObj
+    Dim nonblank As New C_Criteria
     nonblank.Add "<>", ""
     Dim filtered As Variant: filtered = U_Array.FilterValues(addresses, nonblank)
     If IsEmpty(filtered) Then

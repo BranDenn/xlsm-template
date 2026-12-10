@@ -9,19 +9,19 @@ Follow these conventions when working with the workbook's VBA source.
 
 ## Project structure
 
-- The directory configured by `src` in `config.json` is the exported VBA source root. Use that setting rather than assuming a fixed source path.
+- The directory configured by `vba_folder` in `config.json` is the exported VBA source root. Use that setting rather than assuming a fixed source path.
 - `Module/Utilities/` under the source root contains reusable procedures grouped by responsibility, including arrays, data, dictionaries, errors, files, ranges, sheets, styling, tables, and time.
 - `Module/Worksheets/` under the source root contains worksheet-specific accessors and workflows.
 - `Class/` under the source root contains VBA class modules.
 - `Form/` under the source root contains UserForms and their `.frx` resources.
 - `Document/` under the source root contains workbook and worksheet code-behind.
-- `config.json` records the workbook and source paths. The user synchronizes them with the XVBA VS Code extension; its configuration field names may differ. The optional `author` value is used in the author comment at the top of new VBA source files; changing it does not automatically update existing files.
+- `config.json` uses XVBA's `excel_file` and `vba_folder` fields for the workbook and source paths. The optional `author` value is repository-specific and is used in the author comment at the top of new VBA source files; changing it does not automatically update existing files.
 - `examples/` contains standalone workflow modules; these omit namespace and author lines but keep their description banners and procedure documentation.
 
 ## Change practices
 
 - Keep changes focused. Do not silently fix unrelated or pre-existing behavior; report suspected issues separately unless asked to fix them.
-- Treat the exported files in the directory configured by `src` as the canonical text source. Preserve workbook-facing names and do not assume fixed workbook or source-directory names.
+- Treat the exported files in the directory configured by `vba_folder` as the canonical text source. Preserve workbook-facing names and do not assume fixed workbook or source-directory names.
 - The user performs synchronization through XVBA: **Export VBA** sends source to the workbook, and **Import VBA** brings workbook changes back to source. Link to the [XVBA guide](https://marketplace.visualstudio.com/items?itemName=local-smart.excel-live-server#overview) when explaining the workflow. Do not claim the agent synchronized the workbook.
 - State any synchronization or Excel validation left for the user; do not claim compilation or runtime checks passed unless actually performed.
 - Keep comments accurate and concise.
@@ -37,7 +37,7 @@ Type safety is a priority. Use `Option Explicit` in every code module so undecla
 
 ## Headers and procedure documentation
 
-Every VBA source file under the directory configured by `src` should have a brief description in an equals-sign comment banner. If `author` in `config.json` is set, use it in the author comment at the top of new VBA source files. If it is empty or absent, omit the author line rather than guessing. Leave existing source attribution unchanged. Put a blank line after any namespace line, then the banner, then a blank line before `Option Explicit`. Class modules without a namespace start with the banner.
+Every VBA source file under the directory configured by `vba_folder` should have a brief description in an equals-sign comment banner. If `author` in `config.json` is set, use it in the author comment at the top of new VBA source files. If it is empty or absent, omit the author line rather than guessing. Leave existing source attribution unchanged. Put a blank line after any namespace line, then the banner, then a blank line before `Option Explicit`. Class modules without a namespace start with the banner.
 
 ```vb
 'namespace=Modules\Utilities

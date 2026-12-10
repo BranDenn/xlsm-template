@@ -30,11 +30,11 @@ Public Sub RunOrderFollowUpExample()
     source.Columns("D").NumberFormat = "#,##0.00"
     source.Columns("A:E").AutoFit
 
-    Dim statuses As New CriteriaObj
+    Dim statuses As New C_Criteria
     statuses.Add "=", Array("Open", "Pending")
-    Dim amounts As New CriteriaObj
+    Dim amounts As New C_Criteria
     amounts.Add ">=", 1000
-    Dim filters As New FiltersObj
+    Dim filters As New C_Filters
     filters.MatchMode = MatchAll
     filters.FilterColumn 3, statuses
     filters.FilterColumn 4, amounts

@@ -30,14 +30,14 @@ Public Sub Add(Byval ComparisonOperator As String, Byval Values As Variant)
 	Select Case ComparisonOperator
 		Case "=", "<>", "<", "<=", ">", ">="
 		Case Else
-		Err.Raise vbObjectError + 520, "CriteriaObj.Add", "Unsupported comparison operator: " & ComparisonOperator
+		Err.Raise vbObjectError + 520, "C_Criteria.Add", "Unsupported comparison operator: " & ComparisonOperator
 	End Select
 
 	Dim NewValues As New Collection
 	Dim Index As Long
 	If IsArray(Values) Then
 		If Not U_Array.IsAllocated(Values) Then
-			Err.Raise vbObjectError + 521, "CriteriaObj.Add", "Criteria arrays must Not be empty."
+			Err.Raise vbObjectError + 521, "C_Criteria.Add", "Criteria arrays must Not be empty."
 		End If
 
 		Dim SecondBound As Long
@@ -49,7 +49,7 @@ Public Sub Add(Byval ComparisonOperator As String, Byval Values As Variant)
 		Err.Clear
 		On Error Goto 0
 		If HasSecondDimension Then
-			Err.Raise vbObjectError + 522, "CriteriaObj.Add", "Criteria arrays must be one-dimensional."
+			Err.Raise vbObjectError + 522, "C_Criteria.Add", "Criteria arrays must be one-dimensional."
 		End If
 
 		For Index = LBound(Values) To UBound(Values)
@@ -80,14 +80,14 @@ End Sub
 ' ==============================================================================
 Private Function CriteriaText(Byval Value As Variant) As String
 	If IsObject(Value) Or IsArray(Value) Then
-		Err.Raise vbObjectError + 523, "CriteriaObj.Add", "Criteria values must be scalar."
+		Err.Raise vbObjectError + 523, "C_Criteria.Add", "Criteria values must be scalar."
 	End If
 
 	Select Case VarType(Value)
 		Case vbString, vbBoolean, vbByte, vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbDecimal, vbDate
 		CriteriaText = CStr(Value)
 		Case Else
-		Err.Raise vbObjectError + 523, "CriteriaObj.Add", "Unsupported criteria value."
+		Err.Raise vbObjectError + 523, "C_Criteria.Add", "Unsupported criteria value."
 	End Select
 End Function
 
@@ -98,7 +98,7 @@ End Function
 ' ==============================================================================
 Public Sub Validate()
 	If m_Operators.Count = 0 Then
-		Err.Raise vbObjectError + 524, "CriteriaObj.Validate", "At least one criterion is required."
+		Err.Raise vbObjectError + 524, "C_Criteria.Validate", "At least one criterion is required."
 	End If
 End Sub
 

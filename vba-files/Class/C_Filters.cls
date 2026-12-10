@@ -36,7 +36,7 @@ End Property
 ' ==============================================================================
 Public Property Let MatchMode(Byval Value As FilterMatchMode)
 	If Value <> MatchAll And Value <> MatchAny Then
-		Err.Raise vbObjectError + 525, "FiltersObj.MatchMode", "MatchMode must be MatchAll Or MatchAny."
+		Err.Raise vbObjectError + 525, "C_Filters.MatchMode", "MatchMode must be MatchAll Or MatchAny."
 	End If
 	m_MatchMode = Value
 End Property
@@ -44,15 +44,15 @@ End Property
 ' ==============================================================================
 ' DESCRIPTION: Associates a column index With a criteria object.
 ' INPUTS:      ColumnIndex (Long) - Actual index in the source array.
-'              Criteria (CriteriaObj) - Criteria retained by reference.
+'              Criteria (C_Criteria) - Criteria retained by reference.
 ' RETURNS:     None.
 ' ==============================================================================
-Public Sub FilterColumn(Byval ColumnIndex As Long, Byval Criteria As CriteriaObj)
+Public Sub FilterColumn(Byval ColumnIndex As Long, Byval Criteria As C_Criteria)
 	If Criteria Is Nothing Then
-		Err.Raise vbObjectError + 526, "FiltersObj.FilterColumn", "Criteria must Not be Nothing."
+		Err.Raise vbObjectError + 526, "C_Filters.FilterColumn", "Criteria must Not be Nothing."
 	End If
 	If m_Columns.Exists(ColumnIndex) Then
-		Err.Raise vbObjectError + 527, "FiltersObj.FilterColumn", "A filter already exists For this column."
+		Err.Raise vbObjectError + 527, "C_Filters.FilterColumn", "A filter already exists For this column."
 	End If
 	m_Columns.Add ColumnIndex, Criteria
 End Sub
@@ -65,14 +65,14 @@ End Sub
 ' ==============================================================================
 Public Sub Validate(Byval FirstColumn As Long, Byval LastColumn As Long)
 	If m_Columns.Count = 0 Then
-		Err.Raise vbObjectError + 528, "FiltersObj.Validate", "At least one column filter is required."
+		Err.Raise vbObjectError + 528, "C_Filters.Validate", "At least one column filter is required."
 	End If
 
 	Dim ColumnIndex As Variant
-	Dim Criteria As CriteriaObj
+	Dim Criteria As C_Criteria
 	For Each ColumnIndex In m_Columns.Keys
 		If ColumnIndex < FirstColumn Or ColumnIndex > LastColumn Then
-			Err.Raise vbObjectError + 529, "FiltersObj.Validate", "Column index is outside the source array: " & CStr(ColumnIndex)
+			Err.Raise vbObjectError + 529, "C_Filters.Validate", "Column index is outside the source array: " & CStr(ColumnIndex)
 		End If
 		Set Criteria = m_Columns(ColumnIndex)
 		Criteria.Validate
@@ -87,7 +87,7 @@ End Sub
 ' ==============================================================================
 Public Function MatchesRow(Byref SourceArray As Variant, Byval RowIndex As Long) As Boolean
 	Dim ColumnIndex As Variant
-	Dim Criteria As CriteriaObj
+	Dim Criteria As C_Criteria
 	Dim ColumnMatches As Boolean
 	For Each ColumnIndex In m_Columns.Keys
 		Set Criteria = m_Columns(ColumnIndex)

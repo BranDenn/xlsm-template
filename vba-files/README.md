@@ -1,6 +1,6 @@
 # VBA source
 
-Plain-text VBA source exported from the workbook configured by `workbook` in `config.json`. Keep these files in sync with that workbook.
+Plain-text VBA source exported from the workbook configured by `excel_file` in `config.json`. Keep these files in sync with that workbook.
 
 ## Folders
 

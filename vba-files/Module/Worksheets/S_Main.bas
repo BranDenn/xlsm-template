@@ -31,47 +31,53 @@ Public Function WS() As Worksheet: Set WS = U_Sheet.GetSheet("Main"): End Functi
 ' ====================
 
 ' ==============================================================================
-' DESCRIPTION: Runs the main workflow And reports completion Or an error.
+' DESCRIPTION: Runs the main workflow, restores application state, records metrics, and reports the result.
 ' INPUTS:      None.
 ' RETURNS:     None.
 ' ==============================================================================
 Public Sub Main()
 	On Error Goto Cleanup
 
-	Application.ScreenUpdating = False
-
 	' Declare title For use in Metric Object And error handling
 	Const Title As String = "Main.Main"
 
-	' Define a metric object used To track time And push data To MS Access database
-	Dim MO As New MetricObj
+	Dim State As C_ApplicationState
+	Dim MO As New C_Metric
 	Dim MetricStarted As Boolean
+	Dim Errors As New C_ErrorCollection
+
 	Call MO.Init(Title)
 	MetricStarted = True
 
+	Set State = New C_ApplicationState
+	Application.ScreenUpdating = False
+
 	' Do main processing here
 
-	Call MO.Success("Main workflow completed.")
-
 Cleanup:
-	Application.StatusBar = False
-	Application.ScreenUpdating = True
+	If Err.Number <> 0 Then
+		Errors.AddCurrent "Main workflow"
+	End If
 
-	If Err Then
-		Dim MyErr As New ErrorObj
-		Call MyErr.Snapshot
+	On Error Resume Next
+	Err.Clear
+	If Not State Is Nothing Then State.Restore
+	If Err.Number <> 0 Then Errors.AddCurrent "Restoring application state"
+	Err.Clear
 
-		If MetricStarted Then
-			Dim MetricErr As New ErrorObj
-			On Error Resume Next
-			Call MO.Error(MyErr.Description)
-			If Err.Number <> 0 Then Call MetricErr.Snapshot
-			Err.Clear
-			On Error Goto 0
-			If MetricErr.Number <> 0 Then Call MetricErr.Popup("Metric logging")
+	If MetricStarted Then
+		If Errors.HasErrors Then
+			MO.Error Errors.Description
+		Else
+			MO.Success "Main workflow completed."
 		End If
+		If Err.Number <> 0 Then Errors.AddCurrent "Metric logging"
+		Err.Clear
+	End If
+	On Error Goto 0
 
-		Call MyErr.Popup(Title)
+	If Errors.HasErrors Then
+		Errors.Popup Title
 	Else
 		MsgBox "Search successfully completed in " & U_Time.GetFormattedSeconds(MO.TimeTaken) & ".", vbInformation, "Success: " & Title
 	End If

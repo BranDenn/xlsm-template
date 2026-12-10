@@ -44,13 +44,13 @@ Jump to a workflow:
   ```
 
 - Close existing windows with those titles first to avoid selecting an existing window instead of a newly opened one.
-- Title waits time out after ten seconds. Short settling waits use `DoEvents` and `U_Time`, with no native declarations in the example. These loops can consume CPU while waiting; do not start a second run during an active run.
+- Title waits time out after ten seconds. `U_Window.WaitForWindow` polls with a short interval, and `U_Time.WaitMilliseconds` pauses between Snap requests.
 - Successful key submission does not prove that Windows applied the layout. Visually check the final arrangement.
 
 ### Order follow-up
 
 - Complete code: [OrderFollowUpExample.bas](./OrderFollowUpExample.bas).
-- Uses `U_Array`, `U_Data`, `U_Range`, `U_Style`, `U_Time`, `U_Filter`, `CriteriaObj`, and `FiltersObj`.
+- Uses `U_Array`, `U_Data`, `U_Range`, `U_Style`, `U_Time`, `U_Filter`, `C_Criteria`, and `C_Filters`.
 - Expected report: **SO-1001** and **SO-1005**, with **2 orders** and a total value of **3,000**. The original six orders remain on the `Orders` sheet.
 - Status alternatives are ORed; the status and amount columns must both match. The source header is retained with `SkipRowsCount:=1`.
 - If you change the sample so nothing matches, the example displays a no-results message rather than trying to write an empty array.
@@ -58,11 +58,11 @@ Jump to a workflow:
 The filtering portion combines alternatives within the status criterion and requires both columns to match:
 
 ```vb title="examples/OrderFollowUpExample.bas"
-Dim statuses As New CriteriaObj
+Dim statuses As New C_Criteria
 statuses.Add "=", Array("Open", "Pending")
-Dim amounts As New CriteriaObj
+Dim amounts As New C_Criteria
 amounts.Add ">=", 1000
-Dim filters As New FiltersObj
+Dim filters As New C_Filters
 filters.MatchMode = MatchAll
 filters.FilterColumn 3, statuses
 filters.FilterColumn 4, amounts
@@ -111,16 +111,16 @@ Shrinking clears the former data cells by default without shifting cells. Pass `
 ### Overdue task review
 
 - Complete code: [OverdueTaskReviewExample.bas](./OverdueTaskReviewExample.bas).
-- Uses `U_Range`, `U_Style`, `U_Time`, and `NoteObj`.
+- Uses `U_Range`, `U_Style`, `U_Time`, and `C_Note`.
 - Dates are relative to today, so the example does not become stale.
 - Expected result: **2 highlighted tasks** with legacy cell notes (not threaded comments) on their due dates, describing overdue periods of **3** and **5 days**.
 - Completed overdue work and work due today are not flagged. Hover over the highlighted due dates to inspect the note text and formatting.
-- `NoteObj.Add` replaces an existing legacy note on the target cell and uses a temporary worksheet shape to measure text; the sheet must allow shapes.
+- `C_Note.Add` replaces an existing legacy note on the target cell and uses a temporary worksheet shape to measure text; the sheet must allow shapes.
 
 The example configures reusable formatting and applies it to each overdue due-date cell in the task list. `data` is created earlier in the complete example:
 
 ```vb title="examples/OverdueTaskReviewExample.bas"
-Dim reviewNote As New NoteObj
+Dim reviewNote As New C_Note
 reviewNote.Width = 280
 reviewNote.Padding = 10
 reviewNote.BackgroundColor = RGB(255, 248, 220)
@@ -143,7 +143,7 @@ Next task
 ### Contact list cleanup
 
 - Complete code: [ContactListCleanupExample.bas](./ContactListCleanupExample.bas).
-- Uses `U_Array`, `U_Filter`, `CriteriaObj`, `U_Range`, `U_Style`, and `U_Clipboard`.
+- Uses `U_Array`, `U_Filter`, `C_Criteria`, `U_Range`, `U_Style`, and `U_Clipboard`.
 - Expected result: **3 contacts**, in first-seen order: `alex@example.test`, `sam@example.test`, and `lee@example.test`.
 - The source and a semicolon-separated paste-ready result remain visible. These are fictional `.test` addresses; nothing is sent.
 - This is simple list normalization, not email-address validation. It deliberately lowercases the entire address before deduplication.

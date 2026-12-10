@@ -7,7 +7,6 @@
 
 Option Explicit
 
-Private Declare PtrSafe Sub Sleep Lib "kernel32" (Byval dwMilliseconds As Long)
 Private Declare PtrSafe Function VkKeyScanW Lib "user32" (Byval ch As Integer) As Integer
 Private Declare PtrSafe Function SendInput Lib "user32.dll" (Byval nInputs As Long, pInputs As Any, Byval cbSize As Long) As Long
 Private Declare PtrSafe Function GetClipboardSequenceNumber Lib "user32" () As Long
@@ -225,7 +224,7 @@ Public Sub Send(key As String, Optional Byval SleepDelay As Long = 0, Optional B
 		SendKeyboardEvents inputList, totalInputs
 		DoEvents
 
-		If SleepDelay > 0 Then Sleep SleepDelay
+		If SleepDelay > 0 Then U_Time.WaitMilliseconds SleepDelay
 		Exit Sub
 	End If
 
@@ -255,7 +254,7 @@ Public Sub Send(key As String, Optional Byval SleepDelay As Long = 0, Optional B
 			SendKeyboardEvents textInputs, 2
 			DoEvents
 
-			If SleepDelay > 0 Then Sleep SleepDelay
+			If SleepDelay > 0 Then U_Time.WaitMilliseconds SleepDelay
 		Next i
 
 		Exit Sub
@@ -333,7 +332,7 @@ Public Sub Send(key As String, Optional Byval SleepDelay As Long = 0, Optional B
 		SendKeyboardEvents textInputs, idx
 		DoEvents
 
-		If SleepDelay > 0 Then Sleep SleepDelay
+		If SleepDelay > 0 Then U_Time.WaitMilliseconds SleepDelay
 	Next i
 End Sub
 
@@ -645,7 +644,7 @@ Public Function GetText(width As Long) As String
 		If elapsedTime < 0 Then elapsedTime = elapsedTime + 86400
 		If elapsedTime >= CLIPBOARD_TIMEOUT_SECONDS Then Exit Do
 
-		Sleep CLIPBOARD_POLL_INTERVAL_MS
+		U_Time.WaitMilliseconds CLIPBOARD_POLL_INTERVAL_MS
 		DoEvents
 	Loop
 
