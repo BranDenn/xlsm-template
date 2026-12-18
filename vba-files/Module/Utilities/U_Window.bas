@@ -1,3 +1,4 @@
+Attribute VB_Name = "U_Window"
 'namespace=Modules\Utilities
 
 ' ==============================================================================

@@ -1,3 +1,4 @@
+Attribute VB_Name = "U_Sheet"
 'namespace=Modules\Utilities
 
 ' ==============================================================================
@@ -24,12 +25,23 @@ Public Function SheetExists(SheetName As String, Optional WB As Workbook) As Boo
 	If WB Is Nothing Then Set WB = ThisWB
 
 	Dim TargetSheet As Worksheet
-	For Each TargetSheet In WB.Worksheets
-		If StrComp(TargetSheet.Name, SheetName, vbTextCompare) = 0 Then
-			SheetExists = True
-			Exit Function
-		End If
-	Next TargetSheet
+	Dim LookupErrorNumber As Long
+	Dim LookupErrorSource As String
+	Dim LookupErrorDescription As String
+
+	Err.Clear
+	On Error Resume Next
+	Set TargetSheet = WB.Worksheets(SheetName)
+	LookupErrorNumber = Err.Number
+	LookupErrorSource = Err.Source
+	LookupErrorDescription = Err.Description
+	On Error GoTo 0
+	Err.Clear
+
+	If LookupErrorNumber = 9 Then Exit Function
+	If LookupErrorNumber <> 0 Then Err.Raise LookupErrorNumber, LookupErrorSource, LookupErrorDescription
+
+	SheetExists = Not (TargetSheet Is Nothing)
 End Function
 
 ' ==============================================================================
@@ -64,12 +76,23 @@ Public Function TableExists(Sheet As Worksheet, TableName As String) As Boolean
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetTable As ListObject
-	For Each TargetTable In Sheet.ListObjects
-		If StrComp(TargetTable.Name, TableName, vbTextCompare) = 0 Then
-			TableExists = True
-			Exit Function
-		End If
-	Next TargetTable
+	Dim LookupErrorNumber As Long
+	Dim LookupErrorSource As String
+	Dim LookupErrorDescription As String
+
+	Err.Clear
+	On Error Resume Next
+	Set TargetTable = Sheet.ListObjects(TableName)
+	LookupErrorNumber = Err.Number
+	LookupErrorSource = Err.Source
+	LookupErrorDescription = Err.Description
+	On Error GoTo 0
+	Err.Clear
+
+	If LookupErrorNumber = 9 Then Exit Function
+	If LookupErrorNumber <> 0 Then Err.Raise LookupErrorNumber, LookupErrorSource, LookupErrorDescription
+
+	TableExists = Not (TargetTable Is Nothing)
 End Function
 
 ' ==============================================================================
@@ -100,12 +123,23 @@ Public Function ChartExists(Sheet As Worksheet, ChartName As String) As Boolean
 	If Sheet Is Nothing Then Exit Function
 
 	Dim TargetChart As ChartObject
-	For Each TargetChart In Sheet.ChartObjects
-		If StrComp(TargetChart.Name, ChartName, vbTextCompare) = 0 Then
-			ChartExists = True
-			Exit Function
-		End If
-	Next TargetChart
+	Dim LookupErrorNumber As Long
+	Dim LookupErrorSource As String
+	Dim LookupErrorDescription As String
+
+	Err.Clear
+	On Error Resume Next
+	Set TargetChart = Sheet.ChartObjects(ChartName)
+	LookupErrorNumber = Err.Number
+	LookupErrorSource = Err.Source
+	LookupErrorDescription = Err.Description
+	On Error GoTo 0
+	Err.Clear
+
+	If LookupErrorNumber = 9 Then Exit Function
+	If LookupErrorNumber <> 0 Then Err.Raise LookupErrorNumber, LookupErrorSource, LookupErrorDescription
+
+	ChartExists = Not (TargetChart Is Nothing)
 End Function
 
 ' ==============================================================================

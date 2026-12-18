@@ -1,3 +1,4 @@
+Attribute VB_Name = "U_Time"
 'namespace=Modules\Utilities
 
 ' ==============================================================================

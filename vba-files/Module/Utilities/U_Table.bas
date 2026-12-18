@@ -1,3 +1,4 @@
+Attribute VB_Name = "U_Table"
 'namespace=Modules\Utilities
 
 ' ==============================================================================
@@ -79,6 +80,38 @@ Public Function GetColumnIndex(Byval Table As ListObject, Byval ColumnName As St
 
 	Err.Raise vbObjectError + 652, "U_Table.GetColumnIndex", _
 		"Column """ & ColumnName & """ was not found in table """ & Table.Name & """."
+End Function
+
+' ==============================================================================
+' DESCRIPTION: Finds a key in a table And returns a value from the requested column.
+' INPUTS:      Table (ListObject) - Table To search.
+'              Key (String) - Key To find in the first table column.
+'              ReturnColumn (Long) - One-based column index containing the result.
+' RETURNS:     Variant - Value from the matching row And requested column.
+' ==============================================================================
+Public Function GetColumnValue(Byval Table As ListObject, Byval Key As String, Byval ReturnColumn As Long) As Variant
+	If Table Is Nothing Then
+		Err.Raise vbObjectError + 664, "U_Table.GetColumnValue", "Cannot find key '" & Key & "' because the table reference is Nothing."
+		Exit Function
+	End If
+	If ReturnColumn < 1 Or ReturnColumn > Table.ListColumns.Count Then
+		Err.Raise vbObjectError + 665, "U_Table.GetColumnValue", "Column index " & ReturnColumn & " is outside table '" & Table.Name & "'."
+		Exit Function
+	End If
+	If Table.ListRows.Count = 0 Then
+		Err.Raise vbObjectError + 666, "U_Table.GetColumnValue", "Key '" & Key & "' was Not found in empty table '" & Table.Name & "'."
+		Exit Function
+	End If
+
+	Dim FoundTableRow As Variant
+	FoundTableRow = Application.Match(Key, Table.DataBodyRange.Columns(1), 0)
+
+	If IsError(FoundTableRow) Then Err.Raise vbObjectError + 667, "U_Table.GetColumnValue", "Key '" & Key & "' was Not found in Table '" & Table.Name & "'."
+
+	Dim ColumnValue As Variant
+	ColumnValue = Table.DataBodyRange.Cells(FoundTableRow, ReturnColumn).value
+
+	GetColumnValue = ColumnValue
 End Function
 
 ' ==============================================================================

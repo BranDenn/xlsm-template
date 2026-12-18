@@ -37,9 +37,10 @@ Type safety is a priority. Use `Option Explicit` in every code module so undecla
 
 ## Headers and procedure documentation
 
-Every VBA source file under the directory configured by `vba_folder` should have a brief description in an equals-sign comment banner. If `author` in `config.json` is set, use it in the author comment at the top of new VBA source files. If it is empty or absent, omit the author line rather than guessing. Leave existing source attribution unchanged. Put a blank line after any namespace line, then the banner, then a blank line before `Option Explicit`. Class modules without a namespace start with the banner.
+Every VBA source file under the directory configured by `vba_folder` should have a brief description in an equals-sign comment banner. If `author` in `config.json` is set, use it in the author comment at the top of new VBA source files. If it is empty or absent, omit the author line rather than guessing. Leave existing source attribution unchanged. Preserve VBA export metadata before the namespace and banner: standard modules need an `Attribute VB_Name` matching the filename, and class modules need their exported class header and attributes. Put a blank line after any namespace line, then the banner, then a blank line before `Option Explicit`.
 
 ```vb
+Attribute VB_Name = "ModuleName"
 'namespace=Modules\Utilities
 
 ' ==============================================================================
@@ -49,6 +50,8 @@ Every VBA source file under the directory configured by `vba_folder` should have
 
 Option Explicit
 ```
+
+Class modules start with the exported `VERSION 1.0 CLASS` header and `VB_Name` and class attributes, followed by any namespace line and the banner.
 
 Document every `Sub`, `Function`, and property procedure with this block, filling each field with useful information:
 
